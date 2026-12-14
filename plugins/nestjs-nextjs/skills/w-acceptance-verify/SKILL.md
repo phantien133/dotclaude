@@ -1,5 +1,5 @@
 ---
-description: Phase 5b helper for w-task — proves the finished task actually delivers what the ticket asked for. Builds a requirement-to-evidence matrix from intake/questions/plan, fans out independent verifier agents, and (for UI work) compares the implementation against the Figma design export so wrong or invented assets are caught before the PR. Writes acceptance.md, and open-issues.md when the fix loop is exhausted.
+description: Acceptance-phase helper for w-task — proves the finished task actually delivers what the ticket asked for. Builds a requirement-to-evidence matrix from intake/questions/plan, fans out independent verifier agents, and (for UI work) compares the implementation against the Figma design export so wrong or invented assets are caught before the PR. Writes acceptance.md + acceptance.json (the verdict the wf engine gates on), and open-issues.md when the fix loop is exhausted.
 argument-hint: <task-slug> [--iteration N] [--visual-only|--acceptance-only]
 allowed-tools: Bash, Read, Write, Edit, Skill, Agent
 ---
@@ -29,12 +29,13 @@ or `figma-snapshot.md`, `figma-assets.md`, `figma-mapping.md`, `figma-screens/`.
 
 | Condition | Action |
 |---|---|
-| `verify.acceptance: false` AND `verify.visual: false` | print "Acceptance verification disabled." exit 0 |
-| `<state_root>/<task-slug>/` missing | error, exit 1 |
-| `plan.md` missing | error — nothing to verify against, exit 1 |
+| `verify.acceptance: false` AND `verify.visual: false` | print "Acceptance verification disabled." and stop |
+| `<state_root>/<task-slug>/` missing | error, stop |
+| `plan.md` missing | error — nothing to verify against, stop |
 
-Resolve `ITERATION` from `--iteration` (default: `state.yaml.gates.5b_iteration` or 1)
-and `MAX_LOOPS` from `verify.max_loops`.
+Resolve `ITERATION` from `--iteration` (default: the `loop.acceptance_iteration` on the
+`wf` card, from `wf status`) and `MAX_LOOPS` from `verify.max_loops` (`wf config`).
+`state.yaml.<x>` below means `wf status` → `flags.<x>`.
 
 ---
 
@@ -182,33 +183,50 @@ Severity: **blocker** = a ticket requirement is not delivered, or the UI ships a
 wrong/invented asset. **major** = delivered but untested, or docs contradict code.
 **minor** = cosmetic within tolerance, naming, comment.
 
-Exit code: `0` when there is no blocker and no major; non-zero otherwise. Minors
-never block — they are listed and carried into the PR description.
+### acceptance.json — the machine-readable verdict (required)
+
+Write it next to `acceptance.md`. The `wf` engine reads **only this file** to decide the
+gate. Prose in `acceptance.md` never passes or fails anything.
+
+```json
+{
+  "iteration": <ITERATION>,
+  "requirements": [
+    { "id": "T-1", "text": "<requirement>", "status": "met | partial | unmet | not_verifiable", "evidence": "src/a.ts:41 · test:12" }
+  ],
+  "findings": [
+    { "id": "A-3", "severity": "blocker | major | minor", "title": "<one line>", "status": "open | fixed | wontfix", "requirement": "A-3" }
+  ],
+  "visual": { "verdict": "PASS | FAIL | NOT_RUN", "reason": "<why NOT_RUN / FAIL>" }
+}
+```
+
+Findings with `status: open` and severity blocker/major fail the gate. Minors never
+block — the engine carries them into the PR notes.
 
 ---
 
 ## Step 6 — The fix loop (contract with w-task Phase 5b)
 
-This skill does not decide when to stop; it reports. `w-task` runs the loop:
+This skill does not decide when to stop; it reports. The `wf` engine counts the
+iterations and enforces `MAX_LOOPS`; `w-task` (phase `acceptance`) runs the loop:
 
 ```
-iteration = 1
 repeat:
-    run w-acceptance-verify --iteration <n>
-    exit 0            → gate passes, continue to Phase 6
-    exit non-zero:
+    run w-acceptance-verify --iteration <n from the wf card>
+    wf done acceptance → ok                 → gate passes
+    wf done acceptance → retry (n+1):
         fix every blocker + major        (smallest change that closes the finding)
         re-run tests → must be GREEN     (a fix that breaks a test is not a fix)
         commit           fix(<scope>): <finding title>  [<ID>]
         re-persist docs  → Phase 5 helpers for anything the fix changed
         w-codegraph sync
-        iteration++
-    until iteration > MAX_LOOPS
+    until wf asks for open-issues.md (bound reached)
 ```
 
 **Every fix is committed** — the loop never leaves an uncommitted working tree, and
 docs are re-persisted in the same iteration as the code they describe, so the
-docs-with-code invariant that `w-doc-gate` enforces at Phase 6 still holds.
+docs-with-code invariant that the doc gate (`wf gate docs`) enforces still holds.
 
 ---
 
@@ -244,9 +262,8 @@ conflicting requirement, needs a decision>
 Rules for this file: one screen of text, no stack traces, no model reasoning, no
 apology. Each issue must be understandable by someone who has not read the diff.
 
-Then set `state.yaml`: `status: blocked`, `gates.5b: open_issues`, and surface the
-file path. The operator decides whether to continue to Phase 6 with known gaps or
-re-plan.
+Then run `wf done acceptance`. The engine opens the c / p / f choice (continue with
+known gaps · re-plan · operator fixes). Show it and stop. Never write `state.yaml`.
 
 ---
 
@@ -257,4 +274,6 @@ re-plan.
 - A finding fixed in iteration N keeps its ID and appears in iteration N+1 under
   **Carried over** only if it re-opens — never silently disappears.
 - The skill is read-mostly; the only files it writes are `acceptance.md`,
-  `open-issues.md`, and `figma-parity-report.md` via the parity skill.
+  `acceptance.json`, `open-issues.md`, and `figma-parity-report.md` via the parity skill.
+- The visual step leases the browser first: `wf lock acquire browser --ttl 900`,
+  released when done. A held lease follows the browser phase's contention protocol.

@@ -221,21 +221,21 @@
     {
       "name": "nestjs-nextjs",
       "source": "./plugins/nestjs-nextjs",
-      "description": "Full-stack NestJS + Next.js development workflow — TDD, Figma design integration, browser verification, and doc governance. Combines the full w-task workflow suite (intake → context → plan → impact → UI/Figma → TDD → browser-verify → docs → PR) with the f-* Figma skill suite and Chrome DevTools MCP for localhost UI verification. v0.3.0 workflow v2: per-repo/submodule default branches (main vs master) via workflow.yaml repos[], terminal one-PR-per-repo Phase 6, and w-setup version detection + auto-migration. v0.4.0 extends the `figma` preset for w-task's engine-aware Phase 3; v0.5.0 installs the workflow v3 skills (`w-codegraph`, `w-acceptance-verify`). Frozen at 0.5.0 until it is rebuilt on workflow v4.",
-      "version": "0.5.0",
+      "description": "NestJS API + Next.js frontend development on the w-task v4 harness. Combines the nestjs and nextjs framework presets with the workflow preset (wf engine, human confirm gates, enforcement hooks, doc gate) and the official Figma suite; keeps the legacy REST f-* Figma skills as a fallback for projects still on @figma/mcp. README ships workflow.yaml and docs.yaml defaults for a pnpm monorepo (apps/api + apps/web, Prisma). 1.0.0 re-bases on `workflow` — breaking: workflow.yaml must be version 4 (/w-setup migrates v1–v3; the engine also migrates in memory) and the wf-* hooks must be wired.",
+      "version": "1.0.0",
       "author": {
         "name": "phantien133",
         "email": "phanqtien@gmail.com"
       },
-      "license": "MIT",
+      "license": "MIT AND Figma-Developer-Terms (see skills/*/LICENSE.txt)",
       "keywords": [
         "nestjs",
         "nextjs",
         "fullstack",
         "workflow",
+        "harness",
         "tdd",
         "figma",
-        "browser-verify",
         "doc-governance"
       ],
       "category": "workflow",
@@ -244,9 +244,9 @@
         "nextjs",
         "fullstack",
         "workflow",
+        "harness",
         "tdd",
         "figma",
-        "browser-verify",
         "doc-governance"
       ],
       "strict": false,
@@ -334,6 +334,122 @@
         "mobile",
         "graphql",
         "go-router"
+      ],
+      "strict": false,
+      "repository": "https://github.com/phantien133/dotclaude"
+    },
+    {
+      "name": "workflow",
+      "source": "./plugins/workflow",
+      "description": "w-task v4 — the dev workflow as a harness. A state machine with human confirm gates (intake → context → questions → plan → impact → UI → TDD → browser → commit → docs → acceptance → PR) run by the bundled `wf` engine. The model does the phase work; wf owns state.yaml and decides every transition from artefacts and deterministic checks (it runs typecheck/lint/tests itself, evaluates the doc gate from docs.yaml, verifies git sync and that every changed repo has a PR). Four hooks enforce the rules: a gate opens only when the developer types /w-task (single-use signal from UserPromptSubmit), engine files are write-protected, force-push is denied, browser navigation is localhost-only during a task, and no code is written before the impact gate. Stack-agnostic — framework combos (rails-react, nestjs-nextjs) extend it. Supersedes workflow-browser.",
+      "version": "1.0.0",
+      "author": {
+        "name": "phantien133",
+        "email": "phanqtien@gmail.com"
+      },
+      "license": "MIT",
+      "keywords": [
+        "workflow",
+        "harness",
+        "state-machine",
+        "tdd",
+        "browser-verify",
+        "doc-governance"
+      ],
+      "category": "workflow",
+      "tags": [
+        "workflow",
+        "harness",
+        "state-machine",
+        "tdd",
+        "browser-verify",
+        "doc-governance"
+      ],
+      "strict": false,
+      "repository": "https://github.com/phantien133/dotclaude"
+    },
+    {
+      "name": "rails",
+      "source": "./plugins/rails",
+      "description": "Ruby on Rails preset (API-only or full-stack) — 37signals-style Rails conventions, RSpec testing, safe Postgres migrations, multitenancy-aware security, jobs and webhooks, plus API design and backend patterns. Successor of rails-api.",
+      "version": "0.1.0",
+      "author": {
+        "name": "phantien133",
+        "email": "phanqtien@gmail.com"
+      },
+      "license": "MIT AND O'Saasy (Fizzy code examples in 37signals-skills skills)",
+      "keywords": [
+        "rails",
+        "ruby",
+        "backend",
+        "postgres",
+        "rspec"
+      ],
+      "category": "workflow",
+      "tags": [
+        "rails",
+        "ruby",
+        "backend",
+        "postgres",
+        "rspec"
+      ],
+      "strict": false,
+      "repository": "https://github.com/phantien133/dotclaude"
+    },
+    {
+      "name": "react",
+      "source": "./plugins/react",
+      "description": "React (Vite or any bundler, no meta-framework) preset — component and state patterns, accessibility, distinctive UI design, Playwright E2E, and a TypeScript reviewer via the typescript preset. Use nextjs instead for Next.js apps.",
+      "version": "0.1.0",
+      "author": {
+        "name": "phantien133",
+        "email": "phanqtien@gmail.com"
+      },
+      "license": "MIT",
+      "keywords": [
+        "react",
+        "typescript",
+        "frontend",
+        "vite"
+      ],
+      "category": "workflow",
+      "tags": [
+        "react",
+        "typescript",
+        "frontend",
+        "vite"
+      ],
+      "strict": false,
+      "repository": "https://github.com/phantien133/dotclaude"
+    },
+    {
+      "name": "rails-react",
+      "source": "./plugins/rails-react",
+      "description": "Rails API + React SPA development on the w-task v4 harness. Combines the rails and react framework presets with the workflow preset (wf engine, human confirm gates, enforcement hooks, doc gate) and the official Figma suite. Assumes one repository with the Rails app at the root and a Vite React app in frontend/ (submodule layouts are supported through workflow.yaml repos[]). README ships ready-made workflow.yaml and docs.yaml defaults for this stack.",
+      "version": "1.0.0",
+      "author": {
+        "name": "phantien133",
+        "email": "phanqtien@gmail.com"
+      },
+      "license": "MIT AND O'Saasy (Fizzy code examples in 37signals-skills skills) AND Figma-Developer-Terms (see skills/*/LICENSE.txt)",
+      "keywords": [
+        "rails",
+        "react",
+        "fullstack",
+        "workflow",
+        "harness",
+        "tdd",
+        "figma"
+      ],
+      "category": "workflow",
+      "tags": [
+        "rails",
+        "react",
+        "fullstack",
+        "workflow",
+        "harness",
+        "tdd",
+        "figma"
       ],
       "strict": false,
       "repository": "https://github.com/phantien133/dotclaude"

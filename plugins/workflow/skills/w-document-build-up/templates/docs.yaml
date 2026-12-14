@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://phantien133.github.io/dotclaude/schema/docs-manifest.schema.json
+version: 1
+docs_root: docs
+layout: standard
+modules:
+  - id: "00"
+    name: foundation
+    title: Foundation
+    code:
+      - "<glob of shared/core code>"
+    repo: "."
+    depends_on: []
+rules:
+  module_docs_follow_code: true
+  master_erd_sync: true

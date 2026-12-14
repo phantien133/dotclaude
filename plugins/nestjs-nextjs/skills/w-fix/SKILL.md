@@ -6,13 +6,16 @@ allowed-tools: Bash, Read, Write, Edit, Skill
 
 # w-fix
 
+> **Note (w-task v4):** w-fix keeps its own prompt-driven state in `fix-state.yaml`.
+> `state.yaml` in the state folder is reserved for the wf engine, and hooks block writes to it.
+
 Lightweight dev workflow for bug fixes and small changes.
 
 **Use this when:** 1–3 files affected, no DB schema changes, no new API surface, estimated <2h.  
 **Use `/w-task` instead when:** new feature, cross-module changes, DB migrations, estimated >2h.
 
 **First run:** `$ARGUMENTS` is an issue reference or free description → starts Phase 0.  
-**Subsequent runs:** `$ARGUMENTS` is empty or `continue` → reads `state.yaml` and advances.
+**Subsequent runs:** `$ARGUMENTS` is empty or `continue` → reads `fix-state.yaml` and advances.
 
 ---
 
@@ -28,7 +31,7 @@ The workflow advances **only** when the developer explicitly runs `/w-fix`.
 $ARGUMENTS present (URL / #N / description)?
   └─ Yes → First run: start Phase 0
   └─ No (empty or "continue") →
-       state.yaml exists?
+       fix-state.yaml exists?
          └─ No  → Ask for issue reference or description
          └─ Yes → Read phase + status, advance
 ```
@@ -50,7 +53,7 @@ Extract:
 - `workflow.state_root` → default `.workflow`
 - `project.test_command`, `.typecheck_command`, `.lint_command`
 - `project.codegraph.*` — probe once with `w-codegraph detect` and store the result in
-  `state.yaml.codegraph`; drives file location in 0.3 and test targeting in Phase 1
+  `fix-state.yaml.codegraph`; drives file location in 0.3 and test targeting in Phase 1
 - `repos[]` (version 2) — per-repo `{path, default_branch, remote}`; if absent, synthesize
   a single `.` entry from `pr.default_branch` (default `main`). Drives Phase 3 per-repo PRs.
 - `pr.draft`, `.default_branch`
@@ -93,7 +96,7 @@ Create directory `<state_root>/<task-slug>/`.
 
 Targeted search — not a full codebase scan.
 
-**With CodeGraph** (`state.yaml.codegraph` is `ready`/`stale`) — the graph is faster and
+**With CodeGraph** (`fix-state.yaml.codegraph` is `ready`/`stale`) — the graph is faster and
 catches the caller a grep misses:
 ```bash
 codegraph sync -q
@@ -153,7 +156,7 @@ Approach:   <one-line summary>
 Confirm or correct (reply in chat), then run /w-fix to implement.
 ```
 
-Write `state.yaml`:
+Write `fix-state.yaml`:
 ```yaml
 task: <task-slug>
 phase: "0"
@@ -177,7 +180,7 @@ last_updated: <timestamp>
 3. **Run existing tests** — only if test files already exist (do not write new tests):
 
    Resolve test command:
-   - `check_commands.test` in state.yaml if set (developer override from setup)
+   - `check_commands.test` in fix-state.yaml if set (developer override from setup)
    - `project.test_command` from config (expand `auto` via detection)
    - Append `--passWithNoTests` or equivalent if supported
 
@@ -211,7 +214,7 @@ last_updated: <timestamp>
 | lint      | ✅ / ❌ <note> |
 ```
 
-6. Update `state.yaml`: `phase: "1"`, `status: gate_pending`, `last_updated: <now>`.
+6. Update `fix-state.yaml`: `phase: "1"`, `status: gate_pending`, `last_updated: <now>`.
 
 Output: "Fix implemented. Review the diff and fix.md. Run `/w-fix` to commit."
 
@@ -243,7 +246,7 @@ Output: "Fix implemented. Review the diff and fix.md. Run `/w-fix` to commit."
 
    If ambiguous: ask "Worth a note in docs? (provide path or skip)"
 
-3. Update `state.yaml`: `phase: "2"`, `status: gate_pending`, `last_updated: <now>`.
+3. Update `fix-state.yaml`: `phase: "2"`, `status: gate_pending`, `last_updated: <now>`.
 
 Output: "Committed. Run `/w-fix` to create the PR."
 
@@ -265,7 +268,7 @@ Output: "Run `/w-pr <task-slug>` to create the PR (add `--repo <path>` per submo
 **GATE 3:** developer runs `/w-pr`.
 
 After the PR(s) exist, perform a **single** final state write:
-`state.yaml`: `phase: "3"`, `status: complete`, `prs: [...]`, `last_updated: <now>`.
+`fix-state.yaml`: `phase: "3"`, `status: complete`, `prs: [...]`, `last_updated: <now>`.
 
 **Then ship that state — the workflow does not end with a dirty tree.** Unless
 `state_root` is gitignored (`git check-ignore -q <state_root>` → nothing to do):
@@ -281,7 +284,7 @@ and push again. Never force, never rewrite — the PR may already carry review c
 If it still fails, say so and leave the commit local.
 
 Output: "Task complete. Final state committed and pushed to <branch> — the PR carries the
-full record. state.yaml is final." A later `/w-fix` on a `complete` task is a no-op that
+full record. fix-state.yaml is final." A later `/w-fix` on a `complete` task is a no-op that
 reprints the PR URL(s).
 
 ---
