@@ -1,0 +1,137 @@
+# yaml-language-server: $schema=../../schema/preset.schema.json
+name: workflow
+kind: purpose
+description: >-
+  w-task v4 — the dev workflow as a harness. A state machine with human confirm gates
+  (intake → context → questions → plan → impact → UI → TDD → browser → commit → docs →
+  acceptance → PR) run by the bundled `wf` engine. The model does the phase work; wf owns
+  state.yaml and decides every transition from artefacts and deterministic checks (it runs
+  typecheck/lint/tests itself, evaluates the doc gate from docs.yaml, verifies git sync and
+  that every changed repo has a PR). Four hooks enforce the rules: a gate opens only when
+  the developer types /w-task (single-use signal from UserPromptSubmit), engine files are
+  write-protected, force-push is denied, browser navigation is localhost-only during a
+  task, and no code is written before the impact gate. Stack-agnostic — framework combos
+  (rails-react, nestjs-nextjs) extend it. Supersedes workflow-browser.
+version: 1.0.0
+extends:
+  - developer
+components:
+  agents:
+    - name: tdd-guide
+      source: everything-claude-code
+  skills:
+    - name: wf
+      source: workflow
+    - name: w-task
+      source: workflow
+    - name: w-fix
+      source: workflow
+    - name: w-checkpoint
+      source: workflow
+    - name: workflow-setup
+      source: workflow
+    - name: w-context-load
+      source: workflow
+    - name: w-oq-check
+      source: workflow
+    - name: w-impact-analyzer
+      source: workflow
+    - name: w-adr
+      source: workflow
+    - name: w-test-stubs
+      source: workflow
+    - name: w-feature-record
+      source: workflow
+    - name: w-api-doc
+      source: workflow
+    - name: w-db-doc
+      source: workflow
+    - name: w-acceptance-verify
+      source: workflow
+    - name: w-doc-gate
+      source: workflow
+    - name: w-codegraph
+      source: workflow
+    - name: w-document-build-up
+      source: workflow
+  commands:
+    - name: w-setup
+      source: workflow
+    - name: w-status
+      source: workflow
+    - name: w-reset
+      source: workflow
+    - name: w-pr
+      source: workflow
+  hooks:
+    - name: wf-session-start
+      source: workflow
+    - name: wf-user-prompt-submit
+      source: workflow
+    - name: wf-pre-tool-use
+      source: workflow
+    - name: wf-stop
+      source: workflow
+settings_patch:
+  hooks:
+    SessionStart:
+      - hooks:
+          - type: command
+            command: "node ~/.claude/hooks/wf-session-start.mjs"
+    UserPromptSubmit:
+      - hooks:
+          - type: command
+            command: "node ~/.claude/hooks/wf-user-prompt-submit.mjs"
+    PreToolUse:
+      - matcher: "Write|Edit|MultiEdit|NotebookEdit|Bash|mcp__.*"
+        hooks:
+          - type: command
+            command: "node ~/.claude/hooks/wf-pre-tool-use.mjs"
+    Stop:
+      - hooks:
+          - type: command
+            command: "node ~/.claude/hooks/wf-stop.mjs"
+  mcpServers:
+    chrome-devtools:
+      command: npx
+      args:
+        - "-y"
+        - "chrome-devtools-mcp@latest"
+external_setup:
+  - name: node
+    kind: system_binary
+    standalone: false
+    install_hint: "Node.js 20+ — runs the bundled wf engine and the hooks."
+    complexity: simple
+  - name: chrome-devtools
+    kind: mcp_server
+    standalone: true
+    install_hint: "Auto-installs via npx (settings_patch). Requires Google Chrome."
+    complexity: simple
+    docs_url: "https://github.com/ChromeDevTools/chrome-devtools-mcp"
+    notes: >-
+      Used by the browser and acceptance phases for localhost verification. The phase is
+      skipped (and noted in the PR) when project.dev_server_command is not set.
+recommended_install_level: project
+tags:
+  - workflow
+  - harness
+  - state-machine
+  - tdd
+  - browser-verify
+  - doc-governance
+use_case_tags:
+  roles:
+    - developer
+    - fullstack-developer
+  project_types:
+    - web-app
+    - api
+    - monorepo
+  stacks:
+    - any
+  use_cases:
+    - dev-workflow
+    - tdd
+    - doc-governance
+    - browser-verify
