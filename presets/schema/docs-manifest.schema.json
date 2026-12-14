@@ -1,0 +1,173 @@
+{
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "docs_root": {
+      "type": "string",
+      "minLength": 1,
+      "default": "docs"
+    },
+    "layout": {
+      "type": "string",
+      "enum": [
+        "standard",
+        "custom"
+      ],
+      "default": "standard"
+    },
+    "paths": {
+      "type": "object",
+      "properties": {
+        "modules": {
+          "type": "string",
+          "minLength": 1
+        },
+        "architecture": {
+          "type": "string",
+          "minLength": 1
+        },
+        "adr": {
+          "type": "string",
+          "minLength": 1
+        },
+        "oq": {
+          "type": "string",
+          "minLength": 1
+        },
+        "glossary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "database": {
+          "type": "string",
+          "minLength": 1
+        },
+        "diagrams": {
+          "type": "string",
+          "minLength": 1
+        },
+        "master_erd": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "runbooks": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "default": {}
+    },
+    "module_files": {
+      "type": "object",
+      "properties": {
+        "readme": {
+          "type": "string",
+          "minLength": 1,
+          "default": "README.md"
+        },
+        "features": {
+          "type": "string",
+          "minLength": 1,
+          "default": "features"
+        },
+        "api": {
+          "type": "string",
+          "minLength": 1,
+          "default": "api.md"
+        },
+        "data": {
+          "type": "string",
+          "minLength": 1,
+          "default": "data.md"
+        }
+      },
+      "additionalProperties": false,
+      "default": {}
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^\\d{2,3}$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "code": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "repo": {
+            "type": "string",
+            "minLength": 1,
+            "default": "."
+          },
+          "docs": {
+            "type": "string",
+            "minLength": 1
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": []
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "default": []
+    },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "module_docs_follow_code": {
+          "type": "boolean",
+          "default": true
+        },
+        "master_erd_sync": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false,
+      "default": {}
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "additionalProperties": false,
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://phantien133.github.io/dotclaude/schema/docs-manifest.schema.json",
+  "title": "dotclaude Project Docs Manifest (docs.yaml)"
+}
