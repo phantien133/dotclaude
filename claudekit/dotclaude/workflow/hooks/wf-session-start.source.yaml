@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../../../presets/schema/sidecar.schema.json
+source:
+  repo: https://github.com/phantien133/dotclaude
+  commit: 851cc2285b3e6844c32695be4c9bdc7f301935f0
+  path: claudekit/dotclaude/workflow/hooks/wf-session-start.mjs
+  ref: develop
+imported_at: "2026-12-14"
+license: MIT
+modified: false
+modifications: null
+notes: >-
+  w-task v4 harness hook (session-start). Loader only — logic lives in scripts/wf/hooks.ts,
+  bundled into skills/wf/bin/wf.mjs.
+dependencies:
+  required:
+    agents: []
+    skills:
+      - wf
+    commands: []
+    hooks: []
+    rules: []
+  optional:
+    agents: []
+    skills: []
+    commands: []
+    hooks: []
+    rules: []
+  external:
+    - name: node
+      type: system_binary
+      reason: runs the hook loader and the bundled wf engine
+tags:
+  - workflow
+  - harness
+categories:
+  purpose:
+    - dev-workflow
+  mechanism:
+    - hook
