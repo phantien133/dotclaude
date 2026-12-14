@@ -30,6 +30,19 @@ Full preset docs and authoring guide: **[docs/PLUGINS.md](./docs/PLUGINS.md)**
 | [`typescript`](./plugins/typescript/) | 0.1.0 | TypeScript language preset — coding style, idiomatic patterns, testing, security rules, and a dedicated TS code reviewer. Base for any TS framework. | [README](./presets/framework/typescript/README.md) |
 | [`nestjs`](./plugins/nestjs/) | 0.1.0 | NestJS modular TypeScript backend — DTO validation, guards, database integration, API design patterns. Extends `developer` + `typescript`. | [README](./presets/framework/nestjs/README.md) |
 | [`nextjs`](./plugins/nextjs/) | 0.1.0 | Next.js React app structure — Turbopack dev server, frontend patterns for production apps. Extends `developer` + `typescript`. | [README](./presets/framework/nextjs/README.md) |
+| [`react`](./plugins/react/) | 0.1.0 | React SPA (Vite) — component/state patterns, accessibility, UI design, Playwright E2E. Extends `developer` + `typescript`. | [README](./presets/framework/react/README.md) |
+| [`rails`](./plugins/rails/) | 0.1.0 | Ruby on Rails (API or full-stack) — 37signals conventions, RSpec, safe Postgres migrations, security, jobs, webhooks. Extends `developer`. | [README](./presets/framework/rails/README.md) |
+
+### Workflow (w-task v4 harness)
+
+| Plugin | Version | Description | Preset docs |
+|---|---|---|---|
+| [`workflow`](./plugins/workflow/) | 1.0.0 | Stack-agnostic dev workflow as a state machine with human confirm gates, run by the bundled `wf` engine and enforced by hooks (checks, doc gate, PR per repo). | [README](./presets/purpose/workflow/README.md) |
+| [`rails-react`](./plugins/rails-react/) | 1.0.0 | Rails API + React SPA on the workflow harness, with Figma suite and stack defaults. | [README](./presets/purpose/rails-react/README.md) |
+| [`nestjs-nextjs`](./plugins/nestjs-nextjs/) | 1.0.0 | NestJS + Next.js on the workflow harness, with Figma suite (+ legacy f-* fallback). | [README](./presets/purpose/nestjs-nextjs/README.md) |
+| [`figma`](./plugins/figma/) | 1.0.0 | Official Figma MCP design-to-code suite — extractor, asset fetcher, design-system mapper, visual verifier. | [README](./presets/purpose/figma/README.md) |
+
+Project documentation layout used by the workflow: [docs/PROJECT-DOCS.md](./docs/PROJECT-DOCS.md).
 
 ### Dotclaude self-tooling
 

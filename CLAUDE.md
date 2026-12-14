@@ -29,7 +29,7 @@ dotclaude/
 │   │   └── skills/
 │   ├── dotclaude/                  # self-authored — phantien133/dotclaude
 │   │   ├── dotclaude-self/         # preset wizards, component picker, plugin discovery
-│   │   ├── workflow/               # w-* dev workflow (w-task, w-fix, …)
+│   │   ├── workflow/               # w-* dev workflow (w-task v4 dispatcher + phases/, wf skill, wf-* hooks)
 │   │   └── figma/                  # f-* Figma integration suite
 │   ├── private/                    # GITIGNORED — per-project overrides
 │   └── private.example/            # TRACKED skeleton
@@ -48,6 +48,8 @@ dotclaude/
     ├── generate-schemas.ts
     ├── build-plugin.ts + publish-plugin.ts
     ├── init-private.ts + clean-backups.ts
+    ├── build-wf.ts                 # bundles scripts/wf → claudekit/dotclaude/workflow/skills/wf/bin/wf.mjs
+    ├── wf/                         # w-task v4 engine (state machine, gates, hooks, docs manifest)
     └── lib/{schema,yaml,paths,sidecar,preset,resolver,fs-ops,manifest,settings-merge,lifecycle,marketplace,plugin-build,upstream,logger}.ts
 ```
 
@@ -185,6 +187,8 @@ Claude Code — never declared in plugin.json.
 - **Sidecar path**: file-component sidecar = `<name>.source.yaml` in same dir;
   folder-component = `SOURCE.yaml` INSIDE the folder. Installer must EXCLUDE
   `SOURCE.yaml` when copying a folder to a target.
+- **wf bundle is generated**: after editing `scripts/wf/*.ts`, run `pnpm build:wf` and commit
+  `claudekit/dotclaude/workflow/skills/wf/bin/wf.mjs` — a test fails when it drifts.
 - **Preset component refs are objects, not strings**: every entry under
   `components.<type>` is `{name, source}` — bare strings no longer parse. The
   `source` value must be one of the aliases in § Source layout above.
@@ -201,4 +205,5 @@ Claude Code — never declared in plugin.json.
 | `docs/PRESETS.md` | Preset schema + authoring guide |
 | `docs/PRIVATE.md` | private/ convention + bootstrap |
 | `docs/INSTALL.md` | Installer usage |
+| `docs/PROJECT-DOCS.md` | Project documents standard (`docs.yaml`) used by the workflow |
 | `dependencies.yaml` | Upstream sources (9 submodules) + pinned commits |
