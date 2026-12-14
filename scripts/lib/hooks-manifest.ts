@@ -10,6 +10,10 @@ const HOOK_DESCRIPTIONS: Record<string, string> = {
   'desktop-notify.js': 'Desktop notification when Claude stops',
   'cost-tracker.js': 'Append token usage to ~/.claude/metrics/costs.jsonl',
   'doc-file-warning.js': 'Warn before creating ad-hoc doc files (NOTES, TODO, SCRATCH, etc.)',
+  'wf-session-start.mjs': 'w-task: inject the active task card and wf CLI path',
+  'wf-user-prompt-submit.mjs': 'w-task: issue the single-use human signal when the developer types /w-task or /w-reset (required — gates cannot open without it)',
+  'wf-pre-tool-use.mjs': 'w-task: protect engine files, deny force-push, localhost-only browser, no code before the impact gate',
+  'wf-stop.mjs': 'w-task: remind once when a phase is left without wf done',
 };
 
 const HOOK_EVENTS_SET: ReadonlySet<string> = new Set(HOOK_EVENTS);

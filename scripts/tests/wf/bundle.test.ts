@@ -43,4 +43,25 @@ describe('wf bundle', () => {
     expect(hook('session-start', { source: 'startup' })).toMatch(/wf CLI: node/);
     rmSync(tmp, { recursive: true, force: true });
   }, 30_000);
+
+  it('hooks copied into a project find the engine in the plugin cache', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'wfp-'));
+    const home = join(tmp, 'home');
+    const proj = join(tmp, 'proj');
+    const engineDir = join(home, '.claude', 'plugins', 'cache', 'dotclaude', 'workflow', '1.0.0', 'skills', 'wf', 'bin');
+    mkdirSync(engineDir, { recursive: true });
+    cpSync(WF_OUTFILE, join(engineDir, 'wf.mjs'));
+    mkdirSync(join(proj, '.claude', 'hooks'), { recursive: true });
+    cpSync(join(WORKFLOW, 'hooks', 'wf-pre-tool-use.mjs'), join(proj, '.claude', 'hooks', 'wf-pre-tool-use.mjs'));
+    writeFileSync(join(proj, '.claude', 'workflow.yaml'), 'version: 4\nrepos:\n  - { path: ".", default_branch: main }\n');
+    const r = spawnSync('node', [join(proj, '.claude', 'hooks', 'wf-pre-tool-use.mjs')], {
+      cwd: proj,
+      input: JSON.stringify({ cwd: proj, tool_name: 'Bash', tool_input: { command: 'git push --force' } }),
+      encoding: 'utf8',
+      env: { ...process.env, HOME: home, CLAUDE_PROJECT_DIR: proj },
+    });
+    expect(r.status).toBe(0);
+    expect(r.stdout).toMatch(/"deny"/);
+    rmSync(tmp, { recursive: true, force: true });
+  }, 30_000);
 });
