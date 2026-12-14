@@ -72,8 +72,10 @@ describe('transitions', () => {
     for (let i = 0; i < 5; i++) s = confirm(applyEvaluation(s, { kind: 'ok' }, c), c);
     expect(s.phase).toBe('tdd'); // ui skipped
     expect(s.notes.some((n) => n.startsWith('UI / Figma skipped'))).toBe(true);
-    s = applyEvaluation(s, { kind: 'ok' }, c); // tdd auto → browser skipped → commit
+    s = confirm(applyEvaluation(s, { kind: 'ok' }, c), c); // tdd confirm → browser skipped → commit
     expect(s).toMatchObject({ phase: 'commit', status: 'working' });
+    s = applyEvaluation(s, { kind: 'ok' }, c); // commit is auto → docs
+    expect(s).toMatchObject({ phase: 'docs', status: 'working' });
   });
 
   it('complete is only reachable from pr', () => {

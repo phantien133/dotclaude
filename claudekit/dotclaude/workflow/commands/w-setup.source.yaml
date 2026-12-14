@@ -23,6 +23,7 @@ modifications: >-
   in the written template. New Step 5a (CodeGraph probe + one confirm card, never indexes here —
   w-task asks on the first task) and Step 5b (acceptance verification defaults). Summary card
   reports config version 3, CodeGraph and Acceptance rows.
+  2026-12-14: v4: workflow.yaml version 4 (docs_manifest, enforce, pr.tool), v3→v4 migration, hooks wiring step.
 notes: >-
   Workflow config wizard. Writes .claude/workflow.yaml — consumed by w-task, w-fix,
   w-status, w-reset, w-pr, w-checkpoint. Spawns code-explorer agent to survey project

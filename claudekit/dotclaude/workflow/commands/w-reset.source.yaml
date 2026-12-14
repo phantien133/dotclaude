@@ -14,6 +14,7 @@ modifications: >-
   Workflow v3 (2026-08-26): a default reset now also deletes acceptance.md, open-issues.md and
   figma-parity-report.md — a stale verdict left behind would be read as current by the next run.
   The .codegraph/ index is deliberately untouched: it describes the repo, not the task.
+  2026-12-14: v4: `wf reset --to <phase>` / `--abandon`, authorised by the /w-reset signal.
 notes: >-
   Workflow task reset. Default: resets state.yaml to phase 0, preserves docs.
   --wipe: removes the entire task folder. Reads state_root from .claude/workflow.yaml.

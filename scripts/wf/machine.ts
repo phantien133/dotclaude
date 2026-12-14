@@ -88,10 +88,10 @@ export const PHASE_DEFS: Readonly<Record<PhaseId, PhaseDef>> = {
   tdd: {
     id: 'tdd',
     title: 'TDD',
-    outputs: ['tests.md'],
-    gate: 'auto',
+    outputs: ['tests.md', 'verify.md'],
+    gate: 'confirm',
     codeEdits: true,
-    confirmMessage: '',
+    confirmMessage: 'GREEN — typecheck, lint and tests passed when wf ran them. Review verify.md and the diff, then run /w-task.',
   },
   browser: {
     id: 'browser',
@@ -196,6 +196,7 @@ export const WorkflowStateSchema = z
         has_ui: z.union([z.boolean(), z.literal('unknown')]),
         figma_url: z.string().nullable(),
         codegraph: z.string().nullable(),
+        module: z.string().nullable().default(null),
       })
       .strict(),
     loop: z.object({ acceptance_iteration: z.number().int().min(0), check_runs: z.number().int().min(0) }).strict(),
@@ -230,7 +231,7 @@ export function initialState(p: {
     phase: 'intake',
     status: 'working',
     gate: null,
-    flags: { has_ui: 'unknown', figma_url: null, codegraph: null },
+    flags: { has_ui: 'unknown', figma_url: null, codegraph: null, module: null },
     loop: { acceptance_iteration: 0, check_runs: 0 },
     notes: [],
     history: [{ phase: 'intake', outcome: 'entered', at: p.now }],

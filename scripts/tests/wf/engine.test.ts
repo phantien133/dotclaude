@@ -143,11 +143,13 @@ describe('wf engine — full task with human gates', () => {
 
     // TDD: the engine runs the checks itself.
     art('tests.md', 't');
+    art('verify.md', 'v');
     const red = body(engine.done(project(), 'tdd'));
     expect(red).toMatchObject({ action: 'work', phase: 'tdd', retry: true });
+    expect(String(red['reason'])).toMatch(/test failed/);
     write('.tests-pass', '');
-    // Browser is skipped (no dev_server_command) → commit.
-    expect(body(engine.done(project(), 'tdd'))).toMatchObject({ action: 'work', phase: 'commit' });
+    // GREEN → human review; browser is skipped (no dev_server_command) → commit.
+    expect(passConfirmGate()).toMatchObject({ action: 'work', phase: 'commit' });
 
     // Commit: dirty tree, then commits on the default branch, are both rejected.
     write('src/auth/signup.ts', 'export const signup = 1;\n');
@@ -228,6 +230,7 @@ describe('hooks', () => {
     expect(deny('Bash', { command: 'echo x > .workflow/.signal.json' })).toBe(true);
     expect(deny('Bash', { command: "sed -i '' s/a/b/ .workflow/t/state.yaml" })).toBe(true);
     expect(deny('Bash', { command: 'cat .workflow/t/state.yaml' })).toBe(false);
+    expect(deny('Bash', { command: 'cat > .workflow/t/fix-state.yaml <<EOF' })).toBe(false);
     for (const c of ['git push --force', 'git push -f origin x', 'git push origin +main', 'git -C a push --force-with-lease']) {
       expect(deny('Bash', { command: c })).toBe(true);
     }

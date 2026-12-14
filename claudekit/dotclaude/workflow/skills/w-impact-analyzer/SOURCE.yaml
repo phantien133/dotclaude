@@ -13,6 +13,7 @@ modifications: >-
   plan- or graph-derived. The graph set is authoritative because it surfaces indirect callers
   that plan prose and name greps miss; a graph-reported file is never dropped for being absent
   from the plan. Plan-derived extraction remains the fallback.
+  2026-12-14: v4: reads config via `wf config` (docs paths resolved from docs.yaml) and task facts via `wf flag`/`wf status`; no state.yaml writes.
 notes: >-
   Phase 2 helper. Enriches impact.md with DB/GraphQL/queue/cache sections by
   reading schema_paths.* + scanning module_glob for async/cache patterns. Auto-

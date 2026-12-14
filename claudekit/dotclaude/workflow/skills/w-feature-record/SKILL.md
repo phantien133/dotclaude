@@ -6,6 +6,15 @@ allowed-tools: Bash, Read, Write, Edit
 
 # w-feature-record
 
+> **w-task v4.** Read configuration with `wf config` (JSON) instead of parsing
+> `.claude/workflow.yaml`. Doc paths are in its `docs` object, under the same field names
+> used below, resolved from `docs.yaml` when the project has one. Task facts are in
+> `wf status` → `flags` (`state.yaml.<x>` below means `flags.<x>`). Never write
+> `state.yaml`; record facts with `wf flag set <key> <value>`.
+>
+> The module comes from `wf status` → `flags.module`. In the standard layout, add the task
+> as a dated entry under the record's `## Decisions log`.
+
 Persist the feature record file: the long-term, append-aware record of a feature's
 design history. One file per feature, named after the user story or capability
 (NOT after the ticket ID).
@@ -30,7 +39,7 @@ If `$2` missing: derive a draft from intake.md title; pause and ask developer to
 
 ## Step 1 — Resolve path
 
-Read `state.yaml` for `module` field.
+Read `flags.module` from `wf status`.
 Path: `<module_docs_root>/<NN>-<module>/<feature_records_subdir>/<feature-name>.md`
 
 If `workflow.module_docs_root` is null: abort with "Feature records not configured.

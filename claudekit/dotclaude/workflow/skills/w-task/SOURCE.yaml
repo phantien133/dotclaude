@@ -68,6 +68,7 @@ modifications: >-
   state write is committed and pushed (plain fast-forward, never force) into the PR
   branch, so a completed task no longer leaves state.yaml dirty; a gitignored state_root
   is detected and skipped. State transitions table covers all new gate values.
+  2026-12-14: v4 harness: SKILL.md is a thin dispatcher over the wf engine; phase instructions split into phases/*.md; transitions, gates and checks moved to wf (scripts/wf).
 notes: >-
   v2 of w-task — adds Phase 4c localhost browser verification via Chrome DevTools MCP,
   smart UI detection at Phase 0, and active Figma orchestration at Phase 3. Phase 3 now
@@ -81,12 +82,17 @@ dependencies:
       - tdd-guide
       - code-reviewer
     skills:
+      - wf
       - w-checkpoint
       - tdd-workflow
       - w-acceptance-verify
     commands:
       - w-pr
-    hooks: []
+    hooks:
+      - wf-session-start
+      - wf-user-prompt-submit
+      - wf-pre-tool-use
+      - wf-stop
     rules: []
   optional:
     # Language-specific reviewer / build-resolver agents used by the Phase 4

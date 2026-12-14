@@ -6,8 +6,9 @@ source:
   ref: develop
 imported_at: "2026-08-26"
 license: MIT
-modified: false
-modifications: null
+modified: true
+modifications: >-
+  2026-12-14: v4: writes acceptance.json (engine-gated verdict); iteration + loop bound owned by wf; no state.yaml writes or exit codes.
 notes: >-
   Self-authored Phase 5b helper. Builds a stable requirement-to-evidence matrix from
   intake / questions / plan / figma spec, fans out adversarial verifier agents (ticket

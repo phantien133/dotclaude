@@ -1,26 +1,31 @@
 ---
-description: Create a GitLab merge request for one repo (main workspace or a submodule) using glab CLI. Reads MR settings + per-repo default branch from .claude/workflow.yaml. Pass a task slug to use plan.md as MR body, --repo/--target to scope a submodule. Runs w-doc-gate first to enforce docs-with-code invariant.
+description: Create a pull request (GitHub via gh) or merge request (GitLab via glab) for one repo — main workspace or a submodule. Reads PR settings + per-repo default branch from `wf config`. Pass a task slug to build the body from plan.md, --repo/--target to scope a submodule. Runs the doc gate (`wf gate docs`) first and, inside w-task, records the URL with `wf pr add`.
 argument-hint: [task-slug | description] [--repo <path>] [--target <branch>] [--skip-doc-gate]
 allowed-tools: Bash, Read, Skill
 ---
 
 # w-pr
 
-Create a GitLab **merge request** for one repo. (Name kept as `w-pr` for command-suite
-consistency; internally this is a GitLab MR via `glab`.)
+Create a **pull request / merge request** for one repo.
+
+**Tool:** `pr.tool` from `wf config` — `gh`, `glab`, or `auto` (default). `auto` picks `gh`
+when the repo's remote URL host is `github.com` and `glab` otherwise. The steps below say
+"MR" and show `glab`; with `gh`, use the equivalent `gh pr create` flags
+(`--title --body --base <TARGET_BRANCH> --head <branch> [--draft]`) and `gh repo view
+--json nameWithOwner`.
 
 Reads `repos[]`, `pr.draft`, `pr.template` from `.claude/workflow.yaml` if present.
 Operates on the **main workspace** by default, or a **submodule** when `--repo` is given.
 Falls back to sensible defaults if config is missing.
 
-**Prerequisite:** `glab` is installed and authenticated (`glab auth status`).
+**Prerequisite:** the chosen CLI is installed and authenticated (`gh auth status` / `glab auth status`).
 
 ---
 
 ## Step 1 — Load config & resolve repo
 
 ```bash
-cat .claude/workflow.yaml 2>/dev/null
+node "$WF" config 2>/dev/null || cat .claude/workflow.yaml 2>/dev/null   # $WF: see the wf skill
 ```
 
 Parse `$ARGUMENTS` for flags (everything that isn't a flag is the task-slug / description):
@@ -49,16 +54,12 @@ All git/glab commands below run inside `REPO_PATH` — use `git -C <REPO_PATH>` 
 
 If `$ARGUMENTS` looks like a task slug AND `--skip-doc-gate` is NOT present:
 
-**Invoke skill** `w-doc-gate <task-slug>`. The skill compares the branch diff
-against `pr.default_branch` and verifies that every module with code changes
-also has corresponding doc updates (module README, features/*.md, api.md,
-DB docs + sub-ERD, and mandatorily the master ERD if any sub-ERD changed).
+Run `node "$WF" gate docs` (the same deterministic check as the `w-doc-gate` skill).
 
-- If `w-doc-gate` exits 0: proceed to Step 2.
-- If `w-doc-gate` exits non-zero: ABORT PR creation. Print the gate's violation
-  report and instruct developer to return to Phase 5:
-  > Doc gate blocked PR creation. Run `/w-task` to re-enter Phase 5 and persist
-  > the missing docs. Re-run `/w-pr <task-slug>` once docs are committed.
+- Exit 0 (pass or skipped): proceed to Step 2.
+- Exit 2: ABORT PR creation. Print each violation and say:
+  > Doc gate blocked PR creation. Persist the missing docs (w-task `docs` phase), commit,
+  > then re-run.
 
 If `--skip-doc-gate` is present: skip the check, but record the skip in the
 PR body under § Warnings:
@@ -205,8 +206,9 @@ Notes:
   (`git -C <REPO_PATH> push -u <REMOTE> "$(git -C <REPO_PATH> branch --show-current)"`).
 - `--remove-source-branch` and `--squash-before-merge` set the MR options; the project's
   protected-branch / approval rules still apply at merge time.
-- If `glab` is not installed or unauthenticated, print the install / auth hint and stop —
-  do not silently fall back to `gh`.
+- If the chosen CLI is not installed or unauthenticated, print the install / auth hint and
+  stop. Do not silently switch tools.
+- Push with a plain `git push -u <REMOTE> <branch>`. Never force.
 
 Capture the MR URL from output.
 
@@ -232,6 +234,11 @@ once per repo, and each block must survive):
 
 If no task slug: skip the file write.
 
-Output the MR URL. Done. (When driven by w-task Phase 6, the workflow records the
-URL in `state.yaml.prs[]` and marks the task complete — this command does not
-update workflow phase/status itself.)
+**Inside a w-task run** (pr phase), record it: `node "$WF" pr add --repo <REPO_PATH> --url <url>
+--target <TARGET_BRANCH>`. The engine completes the task on `wf done pr`. This command never
+writes `state.yaml`.
+
+When the w-task card carries `notes` (skipped checks, known gaps, minor findings), put
+them in the body under **Known gaps / Notes**.
+
+Output the URL. Done.

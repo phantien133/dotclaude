@@ -20,6 +20,7 @@ modifications: >-
   Phase name map covers "5b"; document list covers acceptance.md, open-issues.md,
   figma-spec.md and figma-parity-report.md; a blocked task with open issues gets an explicit
   next-action line instead of the generic blocked message.
+  2026-12-14: v4: renders `wf status` + `wf report`.
 notes: >-
   Read-only workflow state display. Lists all task folders under state_root, shows
   phase/status table. Reads .claude/workflow.yaml for state_root path. No side effects.

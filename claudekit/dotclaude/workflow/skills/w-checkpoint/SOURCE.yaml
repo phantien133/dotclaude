@@ -12,8 +12,9 @@ source:
   ref: components
 imported_at: "2026-05-13"
 license: MIT
-modified: false
-modifications: null
+modified: true
+modifications: >-
+  2026-12-14: v4: records checkpoints in checkpoints.md instead of state.yaml.
 notes: >-
   TDD checkpoint commit helper. Args: RED|GREEN <task-slug>. Stages affected files
   from impact.md, creates a conventional commit (test: RED/GREEN marker), and

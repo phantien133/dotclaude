@@ -136,7 +136,7 @@ export function onPreToolUse(input: HookInput): HookOutput {
   if (tool === 'Bash') {
     const cmd = typeof ti['command'] === 'string' ? ti['command'] : '';
     if (cmd.includes('.signal.json')) return deny('the human signal file is written only by the UserPromptSubmit hook.');
-    if (/\bstate\.yaml\b/.test(cmd) && STATE_WRITE.test(cmd)) {
+    if (/(?<![\w.-])state\.yaml\b/.test(cmd) && STATE_WRITE.test(cmd)) {
       return deny('state.yaml is written only by the wf engine. Read it with cat, change it with wf commands.');
     }
     if (enforce.block_force_push && FORCE_PUSH.test(cmd)) {

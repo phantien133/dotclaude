@@ -6,6 +6,16 @@ allowed-tools: Bash, Read, Write, Edit
 
 # w-context-load
 
+> **w-task v4.** Read configuration with `wf config` (JSON) instead of parsing
+> `.claude/workflow.yaml`. Doc paths are in its `docs` object, under the same field names
+> used below, resolved from `docs.yaml` when the project has one. Task facts are in
+> `wf status` → `flags` (`state.yaml.<x>` below means `flags.<x>`). Never write
+> `state.yaml`; record facts with `wf flag set <key> <value>`.
+>
+> Record the resolved module with `wf flag set module <name>`. The workflow-links step
+> runs only when `docs.workflow_links_filename` is non-null (null in the standard layout,
+> where task history lives in feature records).
+
 Build `context.md` for the current task by reading structured module docs
 (README, features/*.md, workflow-links.md) when they exist, falling back to
 git-grep file inventory when they don't.
@@ -39,7 +49,7 @@ Otherwise, infer from intake.md:
 3. Fallback: read first 30 lines of intake.md, look for explicit "Module: X" line.
 4. If still ambiguous: pause, ask developer to pick from listed modules.
 
-Write `state.yaml.module: <name>` once resolved.
+Record it with `wf flag set module <name>` once resolved.
 
 ---
 

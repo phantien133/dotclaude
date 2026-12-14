@@ -12,6 +12,7 @@ modifications: >-
   tests that already cover the changed files so they are EXTENDED rather than shadowed by a new
   stub for the same subject. Only uncovered files fall through to the layer-glob classifier, and
   the summary distinguishes extended from created.
+  2026-12-14: v4: reads config via `wf config` (docs paths resolved from docs.yaml) and task facts via `wf flag`/`wf status`; no state.yaml writes.
 notes: >-
   Phase 4 helper. Classifies each affected file by layer (unit/graphql/bullmq/
   nestjs/nextjs/integration) and writes layer-appropriate test boilerplate, so

@@ -6,8 +6,9 @@ source:
   ref: develop
 imported_at: "2026-08-26"
 license: MIT
-modified: false
-modifications: null
+modified: true
+modifications: >-
+  2026-12-14: v4: reads config via `wf config` (docs paths resolved from docs.yaml) and task facts via `wf flag`/`wf status`; no state.yaml writes.
 notes: >-
   Self-authored code-intelligence helper. Wraps the codegraph CLI (detect / ensure /
   sync / context / impact / affected / query) behind one skill so w-task Phases 0b, 2

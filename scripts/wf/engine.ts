@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { moduleDocDir, resolveDocPaths } from './docs-manifest.ts';
 import { evaluatePhase, runChecks, runDocGate, type EvalResult } from './evaluate.ts';
 import { git, isIgnored, currentBranch, repoDir } from './git.ts';
 import {
@@ -263,7 +264,7 @@ export function finalize(p: Project, s: WorkflowState): Record<string, unknown> 
   return { committed: true, pushed: false, reason: push.stderr.trim(), manual: `git push ${main.remote} HEAD:${branch}` };
 }
 
-const FLAG_KEYS = ['has_ui', 'figma_url', 'codegraph'] as const;
+const FLAG_KEYS = ['has_ui', 'figma_url', 'codegraph', 'module'] as const;
 
 export function flagSet(p: Project, key: string, value: string): Out {
   const s = activeState(p);
@@ -276,6 +277,8 @@ export function flagSet(p: Project, key: string, value: string): Out {
     flags.has_ui = value === 'unknown' ? 'unknown' : value === 'true';
   } else if (key === 'figma_url') {
     flags.figma_url = value === '' || value === 'null' ? null : value;
+  } else if (key === 'module') {
+    flags.module = value === '' || value === 'null' ? null : value;
   } else {
     flags.codegraph = value === '' || value === 'null' ? null : value;
   }
@@ -395,6 +398,54 @@ export function lock(p: Project, a: { op: string; resource: string; owner: strin
   return err('lock op is acquire | release | status');
 }
 
+/**
+ * Doc paths under the field names the v3 helper skills already use, resolved from
+ * docs.yaml when present (else the legacy workflow.yaml fields). One interface for all.
+ */
+export function docsFields(p: Project): Record<string, unknown> {
+  if (p.docs !== null) {
+    const paths = resolveDocPaths(p.docs);
+    const adrIsFile = paths.adr.endsWith('.md');
+    return {
+      source: 'docs.yaml',
+      docs_root: paths.root,
+      module_docs_root: paths.modules,
+      feature_records_subdir: p.docs.module_files.features,
+      api_docs_filename: p.docs.module_files.api,
+      module_readme_filename: p.docs.module_files.readme,
+      module_data_filename: p.docs.module_files.data,
+      workflow_links_filename: null,
+      db_docs_root: paths.database,
+      db_module_doc: `{module_dir}/${p.docs.module_files.data}`,
+      diagrams_root: paths.diagrams,
+      master_erd_path: paths.master_erd,
+      oq_docs_path: paths.oq,
+      adr_docs_path: paths.adr,
+      adr_layout: adrIsFile ? 'table' : 'file-per-decision',
+      architecture_path: paths.architecture,
+      modules: p.docs.modules.map((m) => ({ id: m.id, name: m.name, repo: m.repo, code: m.code, dir: moduleDocDir(p.docs as NonNullable<typeof p.docs>, m) })),
+    };
+  }
+  const w = p.config.workflow as Record<string, unknown>;
+  const pick = (k: string): unknown => (typeof w[k] === 'string' ? w[k] : null);
+  return {
+    source: p.docsRoot === null ? 'none' : 'workflow.yaml (legacy v3 fields)',
+    docs_root: p.docsRoot,
+    module_docs_root: pick('module_docs_root'),
+    feature_records_subdir: pick('feature_records_subdir'),
+    api_docs_filename: pick('api_docs_filename'),
+    workflow_links_filename: pick('workflow_links_filename'),
+    db_docs_root: pick('db_docs_root'),
+    db_module_doc: pick('db_docs_root') === null ? null : '{db_docs_root}/{NN}-{module}.md',
+    diagrams_root: pick('diagrams_root'),
+    master_erd_path: pick('master_erd_path'),
+    oq_docs_path: pick('oq_docs_path'),
+    adr_docs_path: pick('adr_docs_path'),
+    adr_layout: 'table',
+    modules: [],
+  };
+}
+
 export function configCmd(p: Project): Out {
   return ok({
     root: p.root,
@@ -402,7 +453,8 @@ export function configCmd(p: Project): Out {
     notes: p.configNotes,
     state_root: rel(p, p.stateRoot),
     docs_manifest: p.docsManifestPath === null ? null : rel(p, p.docsManifestPath),
-    docs_root: p.docsRoot,
+    docs: docsFields(p),
+    issue_tracker: p.config.issue_tracker,
     repos: p.config.repos.map((r) => ({ ...r, branch: currentBranch(repoDir(p.root, r)) })),
     project: p.config.project,
     verify: p.config.verify,

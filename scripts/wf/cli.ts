@@ -14,7 +14,7 @@ const USAGE = `wf ${WF_VERSION} — w-task workflow engine. Prints JSON.
   wf task init --title T [--id ID] [--worktree]
   wf done [<phase>]               evaluate the current phase and transition
   wf status | wf report [<task>] | wf config
-  wf flag set <has_ui|figma_url|codegraph> <value>
+  wf flag set <has_ui|figma_url|codegraph|module> <value>
   wf pr add --repo <path> --url <url> [--target <branch>]
   wf block --reason <text>
   wf reset (--to <phase> | --abandon)        needs /w-reset from the developer

@@ -6,8 +6,9 @@ source:
   ref: components
 imported_at: "2026-05-14"
 license: MIT
-modified: false
-modifications: null
+modified: true
+modifications: >-
+  2026-12-14: v4: reads config via `wf config` (docs paths resolved from docs.yaml) and task facts via `wf flag`/`wf status`; no state.yaml writes.
 notes: >-
   Phase 0b helper. Scans workflow.oq_docs_path, filters OQs by task keywords,
   flags blockers. Exits non-zero when a blocker is found so caller can pause.
