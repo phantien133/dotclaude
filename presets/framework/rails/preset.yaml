@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../../schema/preset.schema.json
+name: rails
+kind: framework
+description: >-
+  Ruby on Rails preset (API-only or full-stack) — 37signals-style Rails conventions,
+  RSpec testing, safe Postgres migrations, multitenancy-aware security, jobs and
+  webhooks, plus API design and backend patterns. Successor of rails-api.
+version: 0.1.0
+license: "MIT AND O'Saasy (Fizzy code examples in 37signals-skills skills)"
+extends:
+  - developer
+components:
+  skills:
+    - name: rails-best-practices-core
+      source: 37signals-skills
+    - name: rails-migrations
+      source: 37signals-skills
+    - name: rails-security-multitenancy
+      source: 37signals-skills
+    - name: rails-jobs
+      source: 37signals-skills
+    - name: rails-webhooks
+      source: 37signals-skills
+    - name: dhh
+      source: 37signals-skills
+    - name: rails-testing
+      source: pproenca-skills
+    - name: postgres-patterns
+      source: everything-claude-code
+    - name: database-migrations
+      source: everything-claude-code
+    - name: api-design
+      source: everything-claude-code
+    - name: backend-patterns
+      source: everything-claude-code
+    - name: security-bounty-hunter
+      source: everything-claude-code
+    - name: verification-loop
+      source: everything-claude-code
+  agents:
+    - name: database-reviewer
+      source: everything-claude-code
+    - name: tdd-guide
+      source: everything-claude-code
+external_setup:
+  - name: postgres-mcp
+    kind: mcp_server
+    standalone: false
+    install_hint: "claude mcp add postgres --env DATABASE_URI=postgresql://<readonly_user>:<pass>@localhost:5432/<db_development> -- uvx postgres-mcp --access-mode=restricted"
+    complexity: complex
+    docs_url: "https://github.com/crystaldba/postgres-mcp"
+    notes: "Optional — needs DATABASE_URI. Use a read-only role against the development DB; keep --access-mode=restricted."
+recommended_install_level: project
+tags:
+  - rails
+  - ruby
+  - backend
+  - postgres
+  - rspec
+use_case_tags:
+  roles:
+    - backend-developer
+    - fullstack-developer
+  project_types:
+    - rest-api
+    - web-app
+  stacks:
+    - ruby
+    - rails
+    - postgres
+  use_cases:
+    - api-development
+    - database-integration
+    - tdd
+    - security-review

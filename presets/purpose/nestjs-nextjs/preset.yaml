@@ -2,64 +2,24 @@
 name: nestjs-nextjs
 kind: purpose
 description: >-
-  Full-stack NestJS + Next.js development workflow — TDD, Figma design integration,
-  browser verification, and doc governance. Combines the full w-task workflow suite
-  (intake → context → plan → impact → UI/Figma → TDD → browser-verify → docs → PR)
-  with the f-* Figma skill suite and Chrome DevTools MCP for localhost UI verification.
-  v0.3.0 workflow v2: per-repo/submodule default branches (main vs master) via workflow.yaml
-  repos[], terminal one-PR-per-repo Phase 6, and w-setup version detection + auto-migration.
-  v0.4.0 extends the `figma` preset for w-task's engine-aware Phase 3; v0.5.0 installs
-  the workflow v3 skills (`w-codegraph`, `w-acceptance-verify`). Frozen at 0.5.0 until it
-  is rebuilt on workflow v4.
-version: 0.5.0
+  NestJS API + Next.js frontend development on the w-task v4 harness. Combines the nestjs
+  and nextjs framework presets with the workflow preset (wf engine, human confirm gates,
+  enforcement hooks, doc gate) and the official Figma suite; keeps the legacy REST f-*
+  Figma skills as a fallback for projects still on @figma/mcp. README ships workflow.yaml
+  and docs.yaml defaults for a pnpm monorepo (apps/api + apps/web, Prisma).
+  1.0.0 re-bases on `workflow` — breaking: workflow.yaml must be version 4 (/w-setup
+  migrates v1–v3; the engine also migrates in memory) and the wf-* hooks must be wired.
+version: 1.0.0
+license: "MIT AND Figma-Developer-Terms (see skills/*/LICENSE.txt)"
 extends:
   - nestjs
   - nextjs
+  - workflow
   - figma
 components:
-  agents:
-    - name: tdd-guide
-      source: everything-claude-code
   skills:
-    # ── workflow core ──────────────────────────────────────────────────────────
-    - name: w-task
-      source: workflow
-    - name: w-fix
-      source: workflow
-    - name: w-checkpoint
-      source: workflow
-    - name: workflow-setup
-      source: workflow
-
-    # ── workflow helpers ───────────────────────────────────────────────────────
-    - name: w-context-load
-      source: workflow
-    - name: w-oq-check
-      source: workflow
-    - name: w-impact-analyzer
-      source: workflow
-    - name: w-adr
-      source: workflow
-    - name: w-test-stubs
-      source: workflow
-    - name: w-feature-record
-      source: workflow
-    - name: w-api-doc
-      source: workflow
-    - name: w-db-doc
-      source: workflow
-    - name: w-acceptance-verify
-      source: workflow
-    - name: w-doc-gate
-      source: workflow
-    - name: w-codegraph
-      source: workflow
-    - name: w-document-build-up
-      source: workflow
-
-    # ── Figma legacy fallback (REST @figma/mcp) ───────────────────────────────
-    # The official suite arrives via `extends: figma`. These remain installed so
-    # w-task Phase 3 still works on projects that have not migrated their MCP config.
+    # Legacy REST @figma/mcp fallback — the ui phase uses these only when the official
+    # Figma MCP (get_design_context) is not configured.
     - name: f-extract
       source: figma
     - name: f-implement
@@ -72,47 +32,18 @@ components:
       source: figma
     - name: f-review
       source: figma
-
   commands:
-    - name: w-setup
-      source: workflow
-    - name: w-status
-      source: workflow
-    - name: w-reset
-      source: workflow
-    - name: w-pr
-      source: workflow
     - name: f-setup
       source: figma
-
-settings_patch:
-  mcpServers:
-    chrome-devtools:
-      command: npx
-      args:
-        - "-y"
-        - "chrome-devtools-mcp@latest"
-
-external_setup:
-  - name: chrome-devtools
-    kind: mcp_server
-    standalone: false
-    install_hint: "Auto-installs via npx. Requires Node.js and Google Chrome 144+."
-    complexity: simple
-    docs_url: "https://github.com/ChromeDevTools/chrome-devtools-mcp"
-    notes: >-
-      Used by w-task Phase 4c for localhost UI verification. Phase 4c is skipped
-      gracefully when dev_server_command is not set in workflow.yaml.
-
 recommended_install_level: project
 tags:
   - nestjs
   - nextjs
   - fullstack
   - workflow
+  - harness
   - tdd
   - figma
-  - browser-verify
   - doc-governance
 use_case_tags:
   roles:

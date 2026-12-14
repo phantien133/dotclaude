@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../../schema/preset.schema.json
+name: rails-react
+kind: purpose
+description: >-
+  Rails API + React SPA development on the w-task v4 harness. Combines the rails and
+  react framework presets with the workflow preset (wf engine, human confirm gates,
+  enforcement hooks, doc gate) and the official Figma suite. Assumes one repository with
+  the Rails app at the root and a Vite React app in frontend/ (submodule layouts are
+  supported through workflow.yaml repos[]). README ships ready-made workflow.yaml and
+  docs.yaml defaults for this stack.
+version: 1.0.0
+license: "MIT AND O'Saasy (Fizzy code examples in 37signals-skills skills) AND Figma-Developer-Terms (see skills/*/LICENSE.txt)"
+extends:
+  - rails
+  - react
+  - workflow
+  - figma
+components:
+  commands:
+    - name: f-setup
+      source: figma
+recommended_install_level: project
+tags:
+  - rails
+  - react
+  - fullstack
+  - workflow
+  - harness
+  - tdd
+  - figma
+use_case_tags:
+  roles:
+    - fullstack-developer
+    - backend-developer
+    - frontend-developer
+  project_types:
+    - web-app
+    - rest-api
+    - spa
+  stacks:
+    - ruby
+    - rails
+    - postgres
+    - typescript
+    - react
+    - vite
+  use_cases:
+    - dev-workflow
+    - tdd
+    - ui-integration
+    - browser-verify
+    - doc-governance
+    - api-development
