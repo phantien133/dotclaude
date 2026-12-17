@@ -15,7 +15,7 @@ export interface ComponentRef {
   source: ClaudekitSource;
 }
 
-const FILE_EXTS = ['.md', '.json', '.sh', '.yaml', '.yml', '.ts', '.js', '.py'];
+const FILE_EXTS = ['.md', '.json', '.sh', '.yaml', '.yml', '.ts', '.js', '.mjs', '.py'];
 
 async function pathExists(path: string): Promise<boolean> {
   try {

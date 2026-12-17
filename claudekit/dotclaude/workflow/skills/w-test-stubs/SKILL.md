@@ -6,6 +6,12 @@ allowed-tools: Bash, Read, Write, Edit
 
 # w-test-stubs
 
+> **w-task v4.** Read configuration with `wf config` (JSON) instead of parsing
+> `.claude/workflow.yaml`. Doc paths are in its `docs` object, under the same field names
+> used below, resolved from `docs.yaml` when the project has one. Task facts are in
+> `wf status` → `flags` (`state.yaml.<x>` below means `flags.<x>`). Never write
+> `state.yaml`; record facts with `wf flag set <key> <value>`.
+
 Read `impact.md § Affected Files` and create test file skeletons for each, using
 the boilerplate appropriate to each affected file's layer.
 

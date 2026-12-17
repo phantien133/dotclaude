@@ -6,10 +6,13 @@ source:
   ref: components
 imported_at: "2026-05-14"
 license: MIT
-modified: false
-modifications: null
+modified: true
+modifications: >-
+  2026-12-14: output follows the Project Documents Standard (docs/PROJECT-DOCS.md) —
+  writes docs.yaml manifest, standard paths, one-file-per-decision ADRs, module data.md;
+  drops workflow-links.md; adds templates/ folder.
 notes: >-
-  One-time bootstrap skill that backfills streaming-docs-style documentation
+  One-time bootstrap skill that backfills standard-layout documentation (docs/PROJECT-DOCS.md)
   from an existing codebase. 4-phase state machine. Composes code-explorer +
   code-architect agents (everything-claude-code) and doc-coauthoring skill
   (anthropic-skills). Run BEFORE /w-setup so /w-task has a doc tree to extend.

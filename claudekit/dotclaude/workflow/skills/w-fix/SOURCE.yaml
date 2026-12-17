@@ -26,6 +26,7 @@ modifications: >-
   it to the PR branch with a plain fast-forward push (never --force, never a rewrite); a
   gitignored state_root is detected and skipped, and a rejected push is merged then retried,
   or reported and left local.
+  2026-12-14: v4: keeps its own state in fix-state.yaml (state.yaml is engine-owned).
 notes: >-
   Lightweight bug-fix workflow. 4 phases: intake + locate → fix → commit + docs →
   PR. Scoped to ≤3 files, ≤2h; escalates to /w-task if scope grows. Config-driven

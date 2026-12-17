@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../../schema/preset.schema.json
+name: react
+kind: framework
+description: >-
+  React (Vite or any bundler, no meta-framework) preset — component and state patterns,
+  accessibility, distinctive UI design, Playwright E2E, and a TypeScript reviewer via the
+  typescript preset. Use nextjs instead for Next.js apps.
+version: 0.1.0
+extends:
+  - developer
+  - typescript
+components:
+  skills:
+    - name: frontend-patterns
+      source: everything-claude-code
+    - name: accessibility
+      source: everything-claude-code
+    - name: e2e-testing
+      source: everything-claude-code
+    - name: frontend-design
+      source: anthropic-skills
+    - name: verification-loop
+      source: everything-claude-code
+  agents:
+    - name: e2e-runner
+      source: everything-claude-code
+recommended_install_level: project
+tags:
+  - react
+  - typescript
+  - frontend
+  - vite
+use_case_tags:
+  roles:
+    - frontend-developer
+    - fullstack-developer
+  project_types:
+    - web-app
+    - spa
+  stacks:
+    - typescript
+    - react
+    - vite
+  use_cases:
+    - ui-development
+    - accessibility
+    - e2e-testing

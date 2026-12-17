@@ -1,11 +1,9 @@
-import { cp, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { Command } from 'commander';
 import { PRESET_KINDS, type PresetKind } from './lib/schema.ts';
-import { buildPlugin, type PluginManifest } from './lib/plugin-build.ts';
+import { buildPlugin } from './lib/plugin-build.ts';
 import { PLUGINS_DIR, REPO_ROOT } from './lib/paths.ts';
-import { appendArchiveEntry, upsertMarketplaceEntry } from './lib/marketplace.ts';
-import { locatePreset } from './lib/preset.ts';
+import { upsertMarketplaceEntry } from './lib/marketplace.ts';
 import { log } from './lib/logger.ts';
 
 const program = new Command();
@@ -29,29 +27,6 @@ program
       log.info(`Building plugin: ${presetName}`);
 
       try {
-        // ── Archive old version before build (if version changed) ────────────
-        const oldManifest = await readOldManifest(outDir);
-        const { preset } = await locatePreset(presetName, kind !== undefined ? { kind } : {});
-
-        // Only archive when the version actually changed. Rebuilding the same version
-        // (a content fix, a parent preset edit) must not mint a `<name>@<version>`
-        // archive that duplicates the latest entry in the marketplace.
-        if (oldManifest !== null && oldManifest.version !== preset.version) {
-          const archiveDir = join(PLUGINS_DIR, `${presetName}@${oldManifest.version}`);
-          // Only archive if the directory doesn't already exist (idempotent).
-          try {
-            await readFile(join(archiveDir, '.claude-plugin', 'plugin.json'), 'utf8');
-            log.debug(`Archive ${presetName}@${oldManifest.version} already exists — skipping copy`);
-          } catch {
-            log.info(`Archiving ${presetName}@${oldManifest.version} → ${archiveDir}`);
-            await cp(outDir, archiveDir, { recursive: true });
-          }
-          // Add archive entry to marketplace.json (no-op if already present).
-          const archiveRelPath = `./${relative(REPO_ROOT, archiveDir)}`;
-          await appendArchiveEntry(oldManifest, archiveRelPath);
-          log.info(`Marketplace: archived ${presetName}@${oldManifest.version}`);
-        }
-
         // ── Build ─────────────────────────────────────────────────────────────
         const result = await buildPlugin(presetName, {
           ...(kind !== undefined && { kind }),
@@ -84,15 +59,6 @@ program
       }
     },
   );
-
-async function readOldManifest(pluginDir: string): Promise<PluginManifest | null> {
-  try {
-    const raw = await readFile(join(pluginDir, '.claude-plugin', 'plugin.json'), 'utf8');
-    return JSON.parse(raw) as PluginManifest;
-  } catch {
-    return null;
-  }
-}
 
 function validateKind(s: string): PresetKind {
   if (!(PRESET_KINDS as readonly string[]).includes(s)) {

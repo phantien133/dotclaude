@@ -1,5 +1,5 @@
 ---
-description: Create a standardized TDD checkpoint commit (RED or GREEN) during w-task Phase 4. Updates state.yaml with checkpoint timestamp.
+description: Create a standardized TDD checkpoint commit (RED or GREEN) during w-task Phase 4. Records the checkpoint in the task's checkpoints.md.
 argument-hint: RED|GREEN <task-slug>
 allowed-tools: Bash, Read, Write, Edit
 ---
@@ -77,17 +77,14 @@ Capture commit hash.
 
 ---
 
-## Step 6 — Update state.yaml
+## Step 6 — Record the checkpoint
 
-```bash
-cat <state_root>/<task-slug>/state.yaml
+`state.yaml` is engine-owned (w-task v4), so append to `<state_root>/<task-slug>/checkpoints.md`:
+
+```markdown
+- RED: <hash> at <timestamp>
+- GREEN: <hash> at <timestamp>
 ```
-
-Append to the `notes` field (or add it):
-- RED: `checkpoint_red: <hash> at <timestamp>`
-- GREEN: `checkpoint_green: <hash> at <timestamp>`
-
-Update `last_updated: <now>`.
 
 ---
 
@@ -99,4 +96,4 @@ Checkpoint [RED|GREEN] created: <short-hash>
   git diff <red-hash>..<green-hash>   — view full TDD delta (once both exist)
 ```
 
-If both RED and GREEN checkpoints now exist in state.yaml, show the diff command.
+If both RED and GREEN checkpoints now exist in checkpoints.md, show the diff command.

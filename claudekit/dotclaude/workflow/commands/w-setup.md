@@ -1,5 +1,5 @@
 ---
-description: One-time setup wizard that creates .claude/workflow.yaml — the project config consumed by w-task, w-fix, and all workflow skills. Spawns code-explorer to survey project structure before asking questions, so suggestions are accurate. Run once per project before using any workflow skill.
+description: One-time setup wizard that creates .claude/workflow.yaml (v4) — the project config consumed by the wf engine, w-task, w-fix and all workflow skills — and checks that the w-task harness hooks are wired. Spawns code-explorer to survey project structure before asking questions, so suggestions are accurate. Run once per project before using any workflow skill.
 argument-hint: [--reset]
 allowed-tools: Bash, Read, Write, Agent
 ---
@@ -20,33 +20,33 @@ All workflow skills (`w-task`, `w-fix`, `w-status`, etc.) read this file.
 cat .claude/workflow.yaml 2>/dev/null
 ```
 
-This wizard writes config schema **`CURRENT_VERSION = 3`**. Read the existing
+This wizard writes config schema **`CURRENT_VERSION = 4`** (w-task v4 harness). Read the existing
 file's `version:` field (treat a missing `version:` as `1`) and branch:
 
 - **File missing + no `--reset`:** proceed to Step 1 (fresh setup).
 
-- **File exists, `version == 3`, no `--reset`:** display current config and say:
-  > Config already exists (version 3). Run `/w-setup --reset` to reconfigure, or `/w-task <title>` to start a task.
+- **File exists, `version == 4`, no `--reset`:** display current config and say:
+  > Config already exists (version 4). Run `/w-setup --reset` to reconfigure, or `/w-task <title>` to start a task.
   Stop here.
 
-- **File exists, `version < 3` (or no `version:`), no `--reset`:** an older config
+- **File exists, `version < 4` (or no `version:`), no `--reset`:** an older config
   was detected → **offer auto-migration** (do NOT silently overwrite, do NOT force a
   full re-interview). See **Step 0a — Migrate** below.
 
-- **File exists, `version > 3`:** the config is newer than this wizard. Say:
-  > ⚠️ workflow.yaml is version `<N>`, but this `/w-setup` only understands version 3.
+- **File exists, `version > 4`:** the config is newer than this wizard. Say:
+  > ⚠️ workflow.yaml is version `<N>`, but this `/w-setup` only understands version 4.
   > Update the workflow plugin before reconfiguring, or edit the file by hand.
   Stop here — do not rewrite.
 
 - **`--reset` flag (any version):** display current config, proceed to Step 1
   (existing values shown as defaults). A `--reset` run also upgrades the file to
-  version 3 on write.
+  version 4 on write.
 
 ---
 
 ## Step 0a — Migrate older config (auto, with confirm)
 
-*Only when an existing file has `version < 3`.*
+*Only when an existing file has `version < 4`.*
 
 Migration is **add-only**: every existing value is preserved verbatim, and each
 version's additions are applied in order. No re-interview.
@@ -55,9 +55,35 @@ version's additions are applied in order. No re-interview.
 |---|---|
 | v2 | top-level `repos:` — per-repo default branch (Step 7a) |
 | v3 | `project.codegraph.*` — CodeGraph fast path (Step 5a)<br>`verify.*` — Phase 5b acceptance verification (Step 5b) |
+| v4 | `workflow.docs_manifest` (docs.yaml), `enforce.*`, `pr.tool`, `verify.check_timeout_seconds`; drops `project.module_glob`, `project.schema_paths`, `codegraph.sync_phases`, `pr.default_branch` |
 
-Run the v1→v2 block below when the file is below 2, then the v2→v3 block. A file
-already at 2 skips straight to v2→v3.
+Run the blocks in order: v1→v2, v2→v3, then v3→v4. A file already at 3 skips straight
+to v3→v4. (The `wf` engine also migrates v1–v3 **in memory**, so w-task runs before you
+migrate. Writing the file removes the notice and enables the doc gate.)
+
+### v3 → v4 additions
+
+1. **Docs manifest.** Look for `docs.yaml` under the configured `docs_root`, then `docs/`:
+   - found → `workflow.docs_manifest: <path>`; validate with `node "$WF" docs validate <path>`.
+   - not found but v3 doc fields are set → offer to **write a `layout: custom` docs.yaml**
+     mapping those paths (`module_docs_root` → `paths.modules`, `db_docs_root` →
+     `paths.database`, `diagrams_root` → `paths.diagrams`, `master_erd_path` →
+     `paths.master_erd`, `oq_docs_path` → `paths.oq`, `adr_docs_path` → `paths.adr`),
+     with one `modules[]` entry per existing `<NN>-<name>` folder. Ask the developer for
+     each module's code globs, seeding them from `project.module_glob`. Nothing is moved.
+   - neither → `docs_manifest: null`. Suggest `/w-document-build-up` to create a standard tree.
+   Keep the v3 doc fields as they are. Helper skills still read them through `wf config`.
+2. **Enforcement** (defaults shown — all on):
+   ```
+   enforce.localhost_only:   true   browser MCP may only open localhost during a task
+   enforce.block_force_push: true   deny git push --force / -f / +refspec
+   enforce.code_edit_lock:   true   no edits outside the task folder + docs before the impact gate
+   enforce.stop_nudge:       true   one reminder when a phase is left without `wf done`
+   ```
+3. **PR tool**: `pr.tool: auto` (gh for github.com remotes, glab otherwise).
+4. Remove `project.module_glob`, `project.schema_paths`, `project.codegraph.sync_phases`
+   and `pr.default_branch` (now `repos[]`). Show the card, then **Y / e / n** as in the other blocks.
+5. **Hooks** — see Step 8b.
 
 ### v2 → v3 additions
 
@@ -293,104 +319,30 @@ API token env var name [LINEAR_TOKEN]: ___
 
 ---
 
-## Step 4 — Derive docs + state paths (AI auto-fill, user confirms)
+## Step 4 — Docs manifest + state root
 
-Use `survey.docs_root` + `survey.docs_convention` + `survey.docs_sub_paths_present`
-to compute all paths automatically. Present one bulk confirmation card — user
-approves the whole set, or selects which fields to override.
+w-task v4 reads every doc path from one manifest, `docs.yaml`
+(docs/PROJECT-DOCS.md in the dotclaude repo).
 
-**Derivation rules:**
-
-```
-docs_root = survey.docs_root  (or null if user wants to skip Phase 5)
-
-if survey.docs_convention == "streaming-docs-convention":
-  DOCS_PREFIX  = "<docs_root>/documents"
-  state_root   = "<docs_root>/workflow"
-  state_in_vcs = true                           # commit state files (project history)
-else:
-  DOCS_PREFIX  = "<docs_root>"
-  state_root   = ".workflow"
-  state_in_vcs = false                          # add to .gitignore
-
-module_docs_root        = "<DOCS_PREFIX>/modules"
-feature_records_subdir  = "features"
-api_docs_filename       = "api.md"
-workflow_links_filename = "workflow-links.md"
-db_docs_root            = "<DOCS_PREFIX>/database"
-diagrams_root           = "<db_docs_root>/diagrams"
-master_erd_path         = "<diagrams_root>/00-database-overview-erd.puml"
-oq_docs_path            = "<DOCS_PREFIX>/overview/open-questions.md"
-adr_docs_path           = "<DOCS_PREFIX>/overview/architecture-overview.md"
-```
-
-If a sub-path from `survey.docs_sub_paths_present` is missing from the derived
-defaults (e.g. project uses non-standard naming), surface that as a hint —
-do not silently drop it.
-
-**Confirmation card — present ALL derived paths in one card:**
+1. **Find a manifest:** `survey.docs_root/docs.yaml`, then `docs/docs.yaml`.
+   - Found → validate (`node "$WF" docs validate <path>`) and set `workflow.docs_manifest`.
+     Show `node "$WF" docs paths <path>` in the confirm card.
+   - A structured tree exists but has no manifest → write a `layout: custom` docs.yaml that
+     maps the existing paths (see the v3 → v4 block) and confirm module code globs with the developer.
+   - No docs at all → offer `/w-document-build-up docs/` (creates a standard tree + manifest)
+     or `docs_manifest: null` (w-task skips the docs phase and the doc gate).
+2. **State root:** default `.workflow` (gitignored scratch). Put it under the docs tree
+   (e.g. `docs/workflow`) only if the developer wants each task record committed with its
+   PR. The pr phase then commits it.
 
 ```
-Detected docs convention: <streaming-docs-convention | flat-layout | none>
-
-Proposed configuration (derived from project survey — review and confirm):
-
-  Workflow state
-    state_root:               <state_root>          [will be <gitignored | committed>]
-
-  Docs (Phase 5 persistence)
-    docs_root:                <docs_root>
-    module_docs_root:         <module_docs_root>
-    feature_records_subdir:   <feature_records_subdir>
-    api_docs_filename:        <api_docs_filename>
-    workflow_links_filename:  <workflow_links_filename>
-
-  Database (Phase 5 — only if project has relational DB)
-    db_docs_root:             <db_docs_root>
-    diagrams_root:            <diagrams_root>
-    master_erd_path:          <master_erd_path>
-
-  Overview (cross-cutting)
-    oq_docs_path:             <oq_docs_path>
-    adr_docs_path:            <adr_docs_path>
-
-Accept all? [Y]es / [e]dit specific fields / [s]kip Phase 5 entirely: ___
-```
-
-- **Y / Enter** → accept all, proceed to Step 5 (project conventions)
-- **e** → ask which field(s) to edit (multi-pick or comma-separated). For each
-  picked field, ask the value (with current default in `[...]`)
-- **s** → set all doc fields to `null`, skip Phase 5 in w-task
-
-**Concrete example for streaming-workspace** (the wizard would present this card
-verbatim with values pre-filled):
-
-```
-Detected docs convention: streaming-docs-convention (found documents/ + workflow/)
-
 Proposed configuration:
 
-  state_root:               streaming-docs/workflow              [committed]
+  docs_manifest:  docs/docs.yaml            layout standard · 6 modules · ERD sync on
+  state_root:     .workflow                 [gitignored]
 
-  docs_root:                streaming-docs
-  module_docs_root:         streaming-docs/documents/modules
-  feature_records_subdir:   features
-  api_docs_filename:        api.md
-  workflow_links_filename:  workflow-links.md
-
-  db_docs_root:             streaming-docs/documents/database
-  diagrams_root:            streaming-docs/documents/database/diagrams
-  master_erd_path:          streaming-docs/documents/database/diagrams/00-database-overview-erd.puml
-
-  oq_docs_path:             streaming-docs/documents/overview/open-questions.md
-  adr_docs_path:            streaming-docs/documents/overview/architecture-overview.md
-
-Accept all? [Y]es / [e]dit specific fields / [s]kip Phase 5 entirely: ___
+Accept? [Y]es / [e]dit / [s]kip docs (no docs phase, no doc gate): ___
 ```
-
-State path under streaming-docs convention is **part of the project's documented
-history** — task intake, plan, impact, verify files are valuable artefacts.
-They are committed alongside docs, not gitignored.
 
 ---
 
@@ -402,7 +354,7 @@ confirmation card.
 **Derivation rules:**
 
 ```
-module_glob       = survey.module_glob              # e.g. "streaming-api/src/modules/*"
+module_glob       = survey.module_glob              # e.g. "streaming-api/src/modules/*" — v4: seeds docs.yaml modules[].code only; not written to workflow.yaml
 schema_paths:
   prisma          = survey.schema_paths.prisma      # e.g. "streaming-api/prisma/schema.prisma"
   graphql         = survey.schema_paths.graphql     # e.g. "streaming-api/src/**/*.graphql"
@@ -566,15 +518,12 @@ Record `pr.draft`, `pr.template`. `pr.default_branch` is kept in the written fil
 Write `.claude/workflow.yaml`:
 
 ```yaml
-# Generated by /w-setup — edit manually if needed
-# Consumed by: w-task, w-fix, w-status, w-reset, w-checkpoint, w-pr,
-#              w-codegraph, w-acceptance-verify
-version: 3
+# Generated by /w-setup — edit manually if needed. Schema: w-task v4 (wf engine).
+# Consumed by: wf (engine + hooks), w-task, w-fix, w-status, w-reset, w-pr, helpers.
+version: 4
 
-# Repos this workflow operates on. path "." is the main workspace; the rest are
-# git submodules. Each repo has its OWN default branch — they need not agree
-# (one may target `main`, another `master`). w-task Phase 6 syncs and opens a PR
-# per repo against the branch named here.
+# Repos this workflow operates on. "." is the main workspace; the rest are git
+# submodules, each with its OWN default branch. The pr phase opens one PR per repo.
 repos:
   - path: "."
     default_branch: <branch>           # e.g. main
@@ -584,73 +533,75 @@ repos:
   #   remote: origin
 
 issue_tracker:
-  type: <github|plane|jira|linear|none>
-  # tracker-specific fields only when type != github/none:
+  type: <github|gitlab|plane|jira|linear|none>
+  # tracker-specific fields only when needed:
   url: <url>
   workspace: <workspace>
   project: <project>
   mcp_available: <true|false>      # plane only
 
 workflow:
-  state_root: <path>                       # default: .workflow
-  docs_root: <path or null>                # null = skip Phase 5 in w-task
-  # Structured doc paths (all optional — blank disables the corresponding skill)
-  module_docs_root: <path or null>         # e.g. docs/modules — <NN>-<name>/ folders
-  feature_records_subdir: <string or null> # e.g. features (inside each module dir)
-  api_docs_filename: <string or null>      # e.g. api.md
-  workflow_links_filename: <string or null># e.g. workflow-links.md
-  db_docs_root: <path or null>             # e.g. docs/database
-  diagrams_root: <path or null>            # e.g. docs/database/diagrams
-  master_erd_path: <path or null>          # mandatory sync target on any sub-ERD change
-  oq_docs_path: <path or null>             # e.g. docs/overview/open-questions.md
-  adr_docs_path: <path or null>            # e.g. docs/overview/architecture-overview.md
+  state_root: .workflow                    # task state; gitignored unless under docs/
+  docs_manifest: <path or null>            # docs.yaml (docs/PROJECT-DOCS.md); null = no docs phase / doc gate
 
 project:
-  test_command: <command or null>
+  test_command: <command or null>          # the engine runs these itself in the tdd phase
   typecheck_command: <command or null>
   lint_command: <command or null>
   src_dirs: <list from survey, or []>
-  module_glob: <glob or null>              # e.g. src/modules/* — drives module auto-detect
-  schema_paths:
-    prisma: <path or null>                 # e.g. prisma/schema.prisma
-    graphql: <glob or null>                # e.g. src/**/*.graphql
-  test_layers: <list or [unit]>            # e.g. [unit, integration, graphql, bullmq]
-  dev_server_command: <command or null>    # e.g. pnpm dev — null disables Phase 4c
+  test_layers: <list or [unit]>            # e.g. [unit, request, system]
+  dev_server_command: <command or null>    # e.g. bin/dev — null disables the browser phase
   dev_server_port: <port or null>          # e.g. 3000
   codegraph:
-    enabled: auto                          # auto | true | false — auto = use when .codegraph/ exists
-    auto_index: true                       # offer to build the index once, on the first task
-    sync_phases: [0b, 2, 4, 5b]            # phases that refresh the graph before working
+    enabled: auto                          # auto | true | false
+    auto_index: true
 
-# Phase 5b — acceptance verification. Set both `acceptance` and `visual` to false
-# to disable the phase entirely.
 verify:
   acceptance: true                         # requirement-to-evidence traceability
   visual: auto                             # auto | true | false — needs a design reference
-  max_loops: 3                             # fix iterations before handing back to the operator
-  browser_wait_seconds: 180                # MCP contention wait before the confirm gate
+  max_loops: 3                             # acceptance fix iterations (counted by wf)
+  browser_wait_seconds: 180                # browser lease wait before the w/s choice
+  check_timeout_seconds: 900               # per check command in the tdd phase
+
+enforce:                                   # hook enforcement — all default true
+  localhost_only: true
+  block_force_push: true
+  code_edit_lock: true                     # no code before the impact gate
+  stop_nudge: true
 
 pr:
-  default_branch: <branch>           # = repos[path="."].default_branch — fallback for older consumers
-  draft: <true|false>                # applies to every repo's PR
+  tool: auto                               # auto | gh | glab
+  draft: <true|false>
   template: <path or null>
 ```
 
-**Gitignore handling (state_root-dependent):**
+**Gitignore handling:** if `state_root` is `.workflow` (or any path outside the docs
+tree), add it to `.gitignore`:
+```bash
+grep -q "^\.workflow" .gitignore 2>/dev/null || echo ".workflow/" >> .gitignore
+```
+A `state_root` under the docs tree is committed on purpose. The pr phase commits the
+task record into the PR.
 
-- If `state_root == ".workflow"` (default flat layout): the folder is ephemeral
-  scratch state. Add to `.gitignore` if not present:
-  ```bash
-  grep -q "^\.workflow" .gitignore 2>/dev/null || echo ".workflow/" >> .gitignore
-  ```
+---
 
-- If `state_root` is under `docs_root` (streaming-docs convention, e.g.
-  `streaming-docs/workflow`): state files are **part of the project's documented
-  history** — task intake, plan, impact, verification are valuable artefacts.
-  Do NOT gitignore. Commit normally alongside docs. Skip this step.
+## Step 8b — Hooks (the harness)
 
-Detection: if the path begins with `<docs_root>/` AND `<docs_root>` is tracked
-in git → treat as docs-companion state, no gitignore.
+The gates are enforced by four hooks, which ship with the `workflow` preset:
+`wf-session-start`, `wf-user-prompt-submit`, `wf-pre-tool-use`, `wf-stop`.
+
+1. Check that they are wired: `.claude/settings.json` (or `~/.claude/settings.json`) has
+   `UserPromptSubmit`, `PreToolUse`, `SessionStart` and `Stop` entries whose command ends
+   in `hooks/wf-<event>.mjs`.
+2. Missing:
+   - installed from the dotclaude repo → `pnpm install:project workflow --force --symlink`
+     (the preset's `settings_patch` wires them);
+   - installed as a plugin → run the `setup-dotclaude-preset-hooks` skill and enable all four.
+3. Smoke test: `node "$WF" status` prints JSON, and the next session start shows the
+   `[w-task] wf CLI:` line.
+
+**Without the UserPromptSubmit hook, no gate can ever open.** `wf` will refuse every
+advance. Say this plainly if the developer declines to wire it.
 
 ---
 
@@ -665,17 +616,13 @@ Survey applied:
   Commands:     from CI / detected / manual
 
 Config written:
-  Version:        3
+  Version:        4
   Repos:          <N> (. → <branch>[, apps/api → master, ...])
   Issue tracker:  <type>
   State root:     .workflow/  (added to .gitignore)
-  Docs root:      <path or "skipped">
-   ├ Module docs:  <module_docs_root or "—">
-   ├ DB docs:      <db_docs_root or "—">
-   ├ Master ERD:   <master_erd_path or "—">
-   ├ OQ doc:       <oq_docs_path or "—">
-   └ ADR doc:      <adr_docs_path or "—">
-  Module glob:    <module_glob or "—">
+  Docs manifest:  <path — layout, N modules | "none (no docs phase)">
+  Hooks:          <wired | MISSING — gates cannot open>
+  Enforcement:    localhost-only · no force-push · code lock before impact · stop nudge
   Test:           <command or "none">
   Typecheck:      <command or "none">
   Lint:           <command or "none">

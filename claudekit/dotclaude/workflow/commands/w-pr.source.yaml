@@ -26,6 +26,7 @@ modifications: >-
   § Known gaps section that inlines open-issues.md verbatim when the Phase 5b fix loop was
   exhausted, so a reviewer sees what survived before approving. A check that did not run is
   never omitted — silence would read as a pass.
+  2026-12-14: v4: gh or glab (pr.tool), doc gate via `wf gate docs`, records PRs with `wf pr add`.
 notes: >-
   MR creation command for workflow tasks. Args: <task-slug>. Reads pr.* settings
   from .claude/workflow.yaml and plan.md from state folder to build MR body.

@@ -6,6 +6,12 @@ allowed-tools: Bash, Read
 
 # w-oq-check
 
+> **w-task v4.** Read configuration with `wf config` (JSON) instead of parsing
+> `.claude/workflow.yaml`. Doc paths are in its `docs` object, under the same field names
+> used below, resolved from `docs.yaml` when the project has one. Task facts are in
+> `wf status` → `flags` (`state.yaml.<x>` below means `flags.<x>`). Never write
+> `state.yaml`; record facts with `wf flag set <key> <value>`.
+
 Read `workflow.oq_docs_path` (e.g. `docs/overview/open-questions.md`) and return
 the OQs that could affect the current task — flagging any that BLOCK it.
 

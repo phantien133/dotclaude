@@ -270,7 +270,14 @@ export const ManifestSchema = z
   .strict();
 export type Manifest = z.infer<typeof ManifestSchema>;
 
-export const HOOK_EVENTS = ['PreToolUse', 'PostToolUse', 'Stop', 'PreCompact'] as const;
+export const HOOK_EVENTS = [
+  'PreToolUse',
+  'PostToolUse',
+  'Stop',
+  'PreCompact',
+  'SessionStart',
+  'UserPromptSubmit',
+] as const;
 export const HookEventSchema = z.enum(HOOK_EVENTS);
 export type HookEvent = z.infer<typeof HookEventSchema>;
 

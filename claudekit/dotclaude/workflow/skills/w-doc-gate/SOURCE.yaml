@@ -6,8 +6,9 @@ source:
   ref: components
 imported_at: "2026-05-14"
 license: MIT
-modified: false
-modifications: null
+modified: true
+modifications: >-
+  2026-12-14: v4: thin wrapper over `wf gate docs` (deterministic doc gate from docs.yaml).
 notes: >-
   Phase 6 pre-PR gate. Replaces hsd-post-merge by enforcing the docs-with-code
   invariant BEFORE PR creation. Read-only — inspects branch diff vs base,
