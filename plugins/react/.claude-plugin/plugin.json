@@ -1,0 +1,35 @@
+{
+  "name": "react",
+  "version": "0.1.0",
+  "description": "React (Vite or any bundler, no meta-framework) preset — component and state patterns, accessibility, distinctive UI design, Playwright E2E, and a TypeScript reviewer via the typescript preset. Use nextjs instead for Next.js apps.",
+  "author": {
+    "name": "phantien133",
+    "email": "phanqtien@gmail.com"
+  },
+  "license": "MIT",
+  "keywords": [
+    "react",
+    "typescript",
+    "frontend",
+    "vite"
+  ],
+  "mcpServers": {},
+  "repository": "https://github.com/phantien133/dotclaude",
+  "skills": [
+    "./skills/"
+  ],
+  "commands": [
+    "./commands/"
+  ],
+  "external_setup": [
+    {
+      "name": "mgrep",
+      "kind": "claude_plugin",
+      "standalone": false,
+      "install_hint": "/plugins install mgrep@Mixedbread-Grep",
+      "complexity": "simple",
+      "docs_url": "https://github.com/mixedbread-ai/mgrep",
+      "notes": "Semantic code search plugin. settings_patch registers the Mixedbread-Grep marketplace and auto-enables the plugin."
+    }
+  ]
+}

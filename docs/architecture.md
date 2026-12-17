@@ -164,3 +164,34 @@ pnpm publish-plugin <preset-name>
 
 Evaluation checklist before adopting: license compatible (MIT/Apache preferred), maintenance active, test/CI present, conforms to ECC format or easy to port, positive community signal.
 
+---
+
+## w-task v4 harness (`scripts/wf/`)
+
+The dev workflow is a state machine whose transitions are decided by code, not prose.
+
+```
+/w-task (developer) ──▶ UserPromptSubmit hook ──▶ .signal.json (single-use, one turn)
+                                                        │
+w-task skill ──▶ wf next ──▶ consumes signal ──▶ card {work | wait | choose | done}
+     │                                               │
+     └── phase work (phases/<phase>.md) ──▶ wf done ──▶ evaluator ──▶ transition
+                                                        (artefacts, checks, git, doc gate)
+```
+
+| Module | Responsibility |
+|---|---|
+| `machine.ts` | Phase registry as data, `WorkflowState` schema, pure transitions (`applyEvaluation`, `applySignal`, `block`, `resetTo`). Mandatory confirm phases (intake…impact) cannot be skipped. |
+| `evaluate.ts` | Per-phase evaluators → `Evaluation` (`ok · retry · confirm_stay · choice · goto · complete`). Runs project checks, the doc gate, git sync/cleanliness checks; parses `ui.json`, `browser.json`, `acceptance.json`. |
+| `engine.ts` | CLI commands; the only writer of `state.yaml` and `events.jsonl`; finalize (ff-only push). |
+| `hooks.ts` | UserPromptSubmit (signal), PreToolUse (enforcement), SessionStart (card), Stop (nudge). |
+| `docs-manifest.ts` | `docs.yaml` schema, path resolution, pure doc gate (docs/PROJECT-DOCS.md). |
+| `config.ts` | `workflow.yaml` v4 schema + in-memory v1–v3 migration. |
+| `lock.ts` | Leases in the git common dir (`browser`, `port:N`) shared across worktrees. |
+
+Packaging: `pnpm build:wf` bundles the engine (zod + js-yaml inlined) into
+`claudekit/dotclaude/workflow/skills/wf/bin/wf.mjs`. The four `hooks/wf-*.mjs` loaders
+import it from `../skills/wf/bin/` (same relative layout in `.claude/`, `~/.claude/` and
+plugins), with a plugin-cache fallback. `scripts/tests/wf/bundle.test.ts` fails when the
+committed bundle drifts from the source.
+
