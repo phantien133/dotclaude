@@ -6,6 +6,12 @@ allowed-tools: Bash, Read, Write, Edit, Agent
 
 # w-impact-analyzer
 
+> **w-task v4.** Read configuration with `wf config` (JSON) instead of parsing
+> `.claude/workflow.yaml`. Doc paths are in its `docs` object, under the same field names
+> used below, resolved from `docs.yaml` when the project has one. Task facts are in
+> `wf status` → `flags` (`state.yaml.<x>` below means `flags.<x>`). Never write
+> `state.yaml`; record facts with `wf flag set <key> <value>`.
+
 Enrich `impact.md` with structured per-layer sections (DB / GraphQL / queue /
 cache) based on `plan.md` + schema files referenced in `workflow.yaml`. Generic
 version of an internal impact analysis pattern.

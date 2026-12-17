@@ -6,6 +6,16 @@ allowed-tools: Bash, Read, Write, Edit
 
 # w-db-doc
 
+> **w-task v4.** Read configuration with `wf config` (JSON) instead of parsing
+> `.claude/workflow.yaml`. Doc paths are in its `docs` object, under the same field names
+> used below, resolved from `docs.yaml` when the project has one. Task facts are in
+> `wf status` → `flags` (`state.yaml.<x>` below means `flags.<x>`). Never write
+> `state.yaml`; record facts with `wf flag set <key> <value>`.
+>
+> **Standard layout:** the per-module schema doc is `docs.db_module_doc` (resolved
+> `{module_dir}/data.md`), not `<db_docs_root>/<NN>-<module>.md`. The master ERD is
+> `docs.master_erd_path`.
+
 Persist database schema documentation per module with PlantUML ERD pipeline.
 Updates module schema doc + sub-ERD + master ERD atomically — never leaves the
 master ERD lagging behind sub-ERDs.

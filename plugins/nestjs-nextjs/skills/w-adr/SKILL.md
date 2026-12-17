@@ -6,6 +6,17 @@ allowed-tools: Bash, Read, Write, Edit
 
 # w-adr
 
+> **w-task v4.** Read configuration with `wf config` (JSON) instead of parsing
+> `.claude/workflow.yaml`. Doc paths are in its `docs` object, under the same field names
+> used below, resolved from `docs.yaml` when the project has one. Task facts are in
+> `wf status` → `flags` (`state.yaml.<x>` below means `flags.<x>`). Never write
+> `state.yaml`; record facts with `wf flag set <key> <value>`.
+>
+> **ADR layout:** `docs.adr_layout: file-per-decision` → write a new
+> `<adr_docs_path>/NNNN-<slug>.md` from the `adr.md` template (in
+> `w-document-build-up/templates/`, next number = highest existing + 1) and add a row to
+> the ADR index in `docs.architecture_path`. `table` → the single-file behaviour below.
+
 Append an ADR entry to `workflow.adr_docs_path` (e.g. `architecture-overview.md`)
 when a non-obvious architecture decision is made during a task.
 

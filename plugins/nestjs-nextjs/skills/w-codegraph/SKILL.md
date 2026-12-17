@@ -6,6 +6,12 @@ allowed-tools: Bash, Read
 
 # w-codegraph
 
+> **w-task v4.** Read configuration with `wf config` (JSON) instead of parsing
+> `.claude/workflow.yaml`. Doc paths are in its `docs` object, under the same field names
+> used below, resolved from `docs.yaml` when the project has one. Task facts are in
+> `wf status` → `flags` (`state.yaml.<x>` below means `flags.<x>`). Never write
+> `state.yaml`; record facts with `wf flag set <key> <value>`.
+
 Single entry point every workflow phase uses to talk to [CodeGraph](https://github.com/) —
 the on-disk code knowledge graph stored in `.codegraph/`.
 
@@ -51,7 +57,7 @@ index covers a submodule.
 ## `detect`
 
 Report whether the graph is usable, without changing anything. Used by the w-task
-setup check to write `codegraph:` into `state.yaml`.
+context phase to record the result with `wf flag set codegraph <value>`.
 
 ```bash
 codegraph status --json 2>/dev/null

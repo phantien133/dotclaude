@@ -6,6 +6,12 @@ allowed-tools: Bash, Read, Write, Edit
 
 # w-api-doc
 
+> **w-task v4.** Read configuration with `wf config` (JSON) instead of parsing
+> `.claude/workflow.yaml`. Doc paths are in its `docs` object, under the same field names
+> used below, resolved from `docs.yaml` when the project has one. Task facts are in
+> `wf status` → `flags` (`state.yaml.<x>` below means `flags.<x>`). Never write
+> `state.yaml`; record facts with `wf flag set <key> <value>`.
+
 Persist API surface documentation per module. One `api.md` per module — sections
 grouped by operation, kept current (not append-only) so future readers see the
 real state of the API.
@@ -22,7 +28,7 @@ API Changes if applicable).
 
 ## Step 1 — Resolve path + scope
 
-Read `state.yaml.module`.
+Read `flags.module` from `wf status`.
 Path: `<module_docs_root>/<NN>-<module>/<api_docs_filename>`
 
 If `module_docs_root` or `api_docs_filename` is null: abort silently

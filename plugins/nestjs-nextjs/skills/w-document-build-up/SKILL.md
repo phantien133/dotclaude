@@ -1,5 +1,5 @@
 ---
-description: Bootstrap streaming-docs-style documentation from an existing codebase. 4-phase state machine (Discover → Skeleton → ADR/OQ → Refinement) producing module READMEs, feature records, api.md, database schema docs, sub-ERDs, master ERD, ADR table, and OQ list. Run ONCE per project, BEFORE /w-setup, when docs/ is empty or incomplete.
+description: Bootstrap project documentation in the dotclaude Project Documents Standard (docs/PROJECT-DOCS.md) from an existing codebase. 4-phase state machine (Discover → Skeleton → ADR/OQ → Refinement) producing the docs.yaml manifest, module READMEs, feature-record folders, api.md, data.md, sub-ERDs, master ERD, one-file-per-decision ADRs, and the OQ list. Run ONCE per project, BEFORE /w-setup, when docs/ is empty or incomplete.
 argument-hint: [continue | --reset | <docs-target-root>]
 allowed-tools: Bash, Read, Write, Edit, Agent, Skill
 ---
@@ -14,6 +14,14 @@ incremental tasks (via w-task Phase 5) have something to extend.
 **Run order:** `w-document-build-up` → `/w-setup` → `/w-task`.
 
 State: `<docs_target>/.build-up/state.yaml` + `<docs_target>/.build-up/<phase>.md`.
+
+**Output contract.** Everything this skill writes follows the Project Documents Standard
+(`docs/PROJECT-DOCS.md` in the dotclaude repo): `layout: standard` paths, and a
+`<docs_target>/docs.yaml` manifest that validates against
+`docs-manifest.schema.json`. Start every file from the templates in this skill's
+`templates/` folder (`docs.yaml`, `README.md`, `module-README.md`, `feature-record.md`,
+`api.md`, `data.md`, `adr.md`, `open-questions.md`). The `wf` engine and every w-* skill
+read paths from `docs.yaml`, so a file outside the standard layout is invisible to them.
 
 ---
 
@@ -63,6 +71,9 @@ Brief:
 >   propose based on dependency direction or alphabetical)
 > - **Dependencies** (other module imports detected)
 > - **Type** (api / web / shared / worker / etc.)
+> - **Code globs**: the narrowest globs that cover the module's files and nothing
+>   else (e.g. `app/models/billing/**`, `frontend/src/features/billing/**`). They
+>   become `modules[].code` in docs.yaml and drive the doc gate.
 >
 > Output as a structured table. Also report cross-cutting concerns that don't
 > belong to a single module (auth guards, error handlers, shared config,
@@ -113,6 +124,14 @@ proceed to Phase 2 (per-module skeleton generation).
 Write `state.yaml`: `phase: "1", status: gate_pending, target: <docs_target>`.
 
 **GATE 1:** developer edits discovery.md, runs `/w-document-build-up`.
+
+### 1.4 Write docs.yaml (first thing on re-entry after GATE 1)
+
+From the confirmed `discovery.md`, write `<docs_target>/docs.yaml` from
+`templates/docs.yaml`: one `modules[]` entry per module (`id` = NN, `name`, `title`,
+`code` globs, `repo`, `depends_on`). Cross-cutting concerns are not modules; they are
+documented under `overview/`. If the wf CLI is available, validate it:
+`node <wf> docs validate <docs_target>/docs.yaml`. Fix any error before Phase 2.
 
 ---
 
@@ -183,7 +202,7 @@ For each module, write into `<docs_target>/modules/<NN>-<module>/`:
 
 ## See also
 - API surface: api.md
-- DB schema: ../../database/<NN>-<module>.md
+- Data: ./data.md
 ```
 
 **api.md** (only if Step 2.1 found GraphQL/REST operations):
@@ -191,20 +210,15 @@ Use `w-api-doc`'s template — write one section per operation.
 
 **features/** (empty subdirectory — for future tasks to fill via w-feature-record).
 
-**workflow-links.md** (empty template):
-```markdown
-# Workflow Links: <module>
-
-| Task | Folder | Started | Status |
-|------|--------|---------|--------|
-```
+Task history is not a separate file: each task appends a dated entry to the feature
+record it touched (`features/<feature>.md` § Decisions log).
 
 ### 2.3 Write database files (if Prisma models found)
 
 For each module with Prisma models, invoke (inline — not via skill since we're
 batching) the same logic as `w-db-doc`:
-- `<db_docs_root>/<NN>-<module>.md` with column tables
-- `<diagrams_root>/<NN>-<module>-erd.puml` with entity blocks + FKs
+- `<docs_target>/modules/<NN>-<module>/data.md` with column tables (template `data.md`)
+- `<docs_target>/database/diagrams/<NN>-<module>-erd.puml` with entity blocks + FKs
 
 ### 2.4 Pause
 
@@ -214,8 +228,7 @@ Phase 2 — Skeletons written for N modules.
 Files generated:
   • <docs_target>/modules/<NN>-*/README.md   (N files)
   • <docs_target>/modules/<NN>-*/api.md      (M files)
-  • <docs_target>/modules/<NN>-*/workflow-links.md  (N files)
-  • <docs_target>/database/<NN>-*.md         (K files)
+  • <docs_target>/modules/<NN>-*/data.md     (K files)
   • <docs_target>/database/diagrams/<NN>-*-erd.puml (K files)
 
 Spot-check 2-3 module READMEs for accuracy. Edit anything wrong (the agents
@@ -253,13 +266,13 @@ Brief:
 > For each: state the decision, the alternative implied as rejected, and the
 > consequence visible in the code. Limit to 5-10 truly non-obvious ones.
 
-### 3.2 Write architecture-overview.md
+### 3.2 Write architecture.md + ADR files
 
-Path: `<docs_target>/overview/architecture-overview.md`
-
-Build the ADR table and one § Decision Details block per ADR found.
-Each ADR's "Origin task" field set to "(historical — backfilled by
-w-document-build-up)".
+- `<docs_target>/overview/architecture.md`: system context, containers,
+  cross-cutting concerns, and an index table linking every ADR file.
+- `<docs_target>/overview/adr/NNNN-<slug>.md`: one file per decision, from
+  `templates/adr.md`, `Status: accepted`, `Task: (historical — backfilled by
+  w-document-build-up)`.
 
 ### 3.3 Extract OQs from code
 
@@ -297,9 +310,9 @@ Path: `<docs_target>/overview/open-questions.md`
 
 ### 3.4 Build master ERD
 
-If any `<diagrams_root>/<NN>-*-erd.puml` exists from Phase 2:
+If any `<docs_target>/database/diagrams/<NN>-*-erd.puml` exists from Phase 2:
 
-Path: `<diagrams_root>/00-database-overview-erd.puml`
+Path: `<docs_target>/database/diagrams/00-overview-erd.puml`
 
 Merge all sub-ERD entity stubs (PK + FKs only — no full column list) into one
 overview file. Add cross-module FK arrows.
@@ -310,12 +323,12 @@ overview file. Add cross-module FK arrows.
 Phase 3 — Architecture overview + Open Questions drafted.
 
 Files generated:
-  • <docs_target>/overview/architecture-overview.md  (N ADRs)
+  • <docs_target>/overview/adr/*.md              (N ADRs)
   • <docs_target>/overview/open-questions.md         (M OQs)
-  • <docs_target>/database/diagrams/00-database-overview-erd.puml
+  • <docs_target>/database/diagrams/00-overview-erd.puml
 
 ADRs from automated code analysis tend to miss context only humans know.
-Review architecture-overview.md and:
+Review overview/architecture.md + overview/adr/ and:
   • Promote significant decisions (e.g. "we chose Postgres over MongoDB
     because <reason>")
   • Demote noise (sometimes a "decision" is just a default choice with no
@@ -386,49 +399,23 @@ in the README.
 
 ### 4.3 Finalize
 
-Write `<docs_target>/README.md` (top-level index):
-
-```markdown
-# Documentation
-
-This documentation was bootstrapped by `/w-document-build-up` on <date>.
-From here on, `/w-task` keeps these docs in sync with code automatically.
-
-## Structure
-- **overview/** — architecture decisions + open questions
-- **modules/<NN>-*/** — per-module docs (README, api.md, features/, workflow-links)
-- **database/** — schema docs + PlantUML ERDs
-
-## Index
-| Module | API | DB | Status |
-|--------|-----|----|--------|
-| 00-foundation | n/a | n/a | ✅ skeleton |
-| 01-auth | [api.md](modules/01-auth/api.md) | [db](database/01-auth.md) | ✅ skeleton |
-...
-```
+Write `<docs_target>/README.md` (top-level index) from `templates/README.md`: one row
+per module in docs.yaml, linking its README, api.md and data.md.
 
 ### 4.4 Print suggested workflow.yaml
 
 ```
 Phase 4 — Refinement complete (or skipped). Bootstrap done.
 
-Suggested .claude/workflow.yaml paths (copy when running /w-setup):
+docs.yaml written at <docs_target>/docs.yaml (<N> modules).
+/w-setup detects it and sets:
 
   workflow:
-    docs_root: <docs_target>
-    module_docs_root: <docs_target>/modules
-    feature_records_subdir: features
-    api_docs_filename: api.md
-    workflow_links_filename: workflow-links.md
-    db_docs_root: <docs_target>/database
-    diagrams_root: <docs_target>/database/diagrams
-    master_erd_path: <docs_target>/database/diagrams/00-database-overview-erd.puml
-    oq_docs_path: <docs_target>/overview/open-questions.md
-    adr_docs_path: <docs_target>/overview/architecture-overview.md
+    docs_manifest: <docs_target>/docs.yaml
 
 Next step:
   1. Commit these docs in one or more PRs (recommend splitting per-module).
-  2. Run /w-setup and paste the paths above.
+  2. Run /w-setup — it picks up docs.yaml.
   3. Start using /w-task — every feature task from now on keeps docs in sync.
 ```
 
